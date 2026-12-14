@@ -1,0 +1,32 @@
+{
+  "stack": "vue",
+  "descripcion": "Vue 3 con TypeScript y Vite: Pinia, Vue Router y, si está, Vuetify como única librería de componentes.",
+  "detecta": ["vue"],
+  "conjuntos": [
+    { "conjunto": "vue" },
+    { "conjunto": "vuetify", "si": "vuetify" }
+  ],
+  "lint": "eslint",
+  "copia": [{ "de": "eslint.config.js", "a": "eslint.config.js" }],
+  "stylelint": { "vue": true, "themeTriplets": { "si": "vuetify" } },
+  "scripts": "package-scripts.json",
+  "claude": "CLAUDE.stack.md",
+  "permisos": ["Bash(npx eslint *)", "Bash(npx vue-tsc *)"],
+  "vocabulario": [
+    "Vue",
+    "Vuetify",
+    "Pinia",
+    "ESLint",
+    "vue-tsc",
+    "<script setup",
+    "defineProps",
+    "defineEmits",
+    "defineModel",
+    "withDefaults",
+    "v-model",
+    "v-if",
+    "v-for",
+    "Options API",
+    "composable"
+  ]
+}

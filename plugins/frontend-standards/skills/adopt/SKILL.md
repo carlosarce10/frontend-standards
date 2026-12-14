@@ -7,7 +7,7 @@ description: Adopta el estándar .claude/ de frontend-standards en un repo, nuev
 
 Deja un repo con esta estructura, sin pisar nada de lo que ya tiene:
 
-```
+```text
 proyecto/
 ├── CLAUDE.md                 # 200 líneas o menos, siete secciones
 ├── CLAUDE.local.md           # opcional y personal (git-ignored)
@@ -21,8 +21,10 @@ proyecto/
     └── rules/                # rules con paths: las del plugin y las propias (project)
 ```
 
-Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/` y la versión del
-estándar, en `${CLAUDE_PLUGIN_ROOT}/rules/base/standard.json`.
+Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
+(preset de lint, scripts, secciones de `CLAUDE.md` y permisos), en
+`${CLAUDE_PLUGIN_ROOT}/stacks/<stack>/`, y la versión del estándar, en
+`${CLAUDE_PLUGIN_ROOT}/rules/base/standard.json`.
 
 ## Pasos
 
@@ -31,22 +33,27 @@ estándar, en `${CLAUDE_PLUGIN_ROOT}/rules/base/standard.json`.
    `"estandar": "frontend-standards"`, el repo ya adoptó el estándar: usa
    `/frontend-standards:sync-rules`. Si existe sin esa marca, el repo sigue otro
    estándar: para y dilo. No se adopta encima de otro.
-2. **Conjuntos.** Lee `package.json`: `common` y `ux` van siempre que haya
-   interfaz; `vue` si está `vue`; `vuetify` si está `vuetify`; `typescript` si
-   está `typescript`; `playwright` si está `@playwright/test`. Si el stack no
-   tiene conjunto (React, por ejemplo), dilo y adopta sólo los que apliquen.
+2. **Qué tiene el proyecto.** Corre
+   `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs"` y sigue su salida en
+   los pasos siguientes: el stack, los conjuntos, la configuración de Stylelint,
+   el paquete del stack y lo que el proyecto ya tiene (linters, gestor de hooks
+   de git y los nombres reales de sus scripts). Si `avisos` no está vacío, dilo
+   antes de seguir; sin stack se adoptan sólo los conjuntos del núcleo.
 3. **`.claude/standard.json`** desde la plantilla: la marca `estandar` tal
-   cual, la versión de la base y los conjuntos elegidos en `reglas`. Sin la
-   marca, los hooks y `sync-rules` ignoran el proyecto. Si el typecheck del proyecto tarda más de un
-   minuto, añade `"comprobaciones": { "typecheck": false }` para que el hook de
-   cierre no lo corra.
+   cual, la versión de la base y los `conjuntos` de `detect.mjs` en `reglas`.
+   Sin la marca, los hooks y `sync-rules` ignoran el proyecto. Si el typecheck
+   del proyecto tarda más de un minuto, añade
+   `"comprobaciones": { "typecheck": false }` para que el hook de cierre no lo
+   corra.
 4. **`.claude/settings.json`.** Sin él, copia la plantilla. Con él, une las
    listas `allow`, `ask` y `deny` sin quitar nada y enseña el resultado antes de
-   escribirlo. En `extraKnownMarketplaces`, el repo de GitHub del plugin; si aún
-   no está en GitHub, deja fuera ese bloque y `enabledPlugins`.
+   escribirlo. Añade los `permisos` del paquete del stack a `allow`. En
+   `extraKnownMarketplaces`, el repo de GitHub del plugin; si aún no está en
+   GitHub, deja fuera ese bloque y `enabledPlugins`.
 5. **`CLAUDE.md`.**
-   - Sin él, créalo desde la plantilla y llena cada `{{…}}` con lo que dice el
-     repo: stack, scripts y carpetas reales. Lo que no sepas queda como
+   - Sin él, créalo desde la plantilla: cada `{{stack: <sección>}}` con esa
+     sección del `claude` del paquete del stack, y cada `{{…}}` con lo que dice
+     el repo (los scripts con sus nombres reales). Lo que no sepas queda como
      pregunta en el reporte.
    - Con él, no lo reemplaces. Haz un mapa sección por sección (se queda, pasa
      a una rule propia, sobra porque ya lo dice una rule base o una herramienta)
@@ -58,26 +65,33 @@ estándar, en `${CLAUDE_PLUGIN_ROOT}/rules/base/standard.json`.
    ya lleva sus decisiones o su deuda en otro sitio, propón moverlas; no las
    dupliques.
 8. **Lint.**
-   - Sin `eslint.config.*`, copia `${CLAUDE_PLUGIN_ROOT}/presets/eslint.config.js`
-     y ajusta su bloque `CONFIG` a las rutas reales (módulos, archivo de tema,
-     envoltorios de avisos y HTTP). Con uno propio, compáralo con el preset y
-     propón cada regla que falte, una por una; no lo reemplaces.
-   - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`.
-   - Une los scripts y el `lint-staged` de
-     `${CLAUDE_PLUGIN_ROOT}/templates/package-scripts.json` sin pisar los que
-     existen, y lista las dependencias que faltan. Instálalas sólo con
-     confirmación.
+   - El linter del stack (`paquete.lint`). Sin su configuración en el
+     proyecto, copia lo de `paquete.copia` y ajusta su bloque `CONFIG` a las
+     rutas reales (módulos, archivo de tema, envoltorios de avisos y HTTP). Con
+     una propia, compárala con el preset y propón cada regla que falte, una por
+     una; no la reemplaces. Si `copia` está vacío, el stack aún no trae preset:
+     se queda la del proyecto.
+   - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`, con
+     `CONFIG.vue` y `CONFIG.themeTriplets` como dice `stylelint`.
+   - Une los scripts de `paquete.scripts` sin pisar los que existen ni repetir
+     uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`). Su
+     bloque de `lint-staged` sólo si el proyecto no tiene gestor de hooks de git
+     (`hooksDeGit`); si tiene husky o lefthook, propón lo que falte en el suyo.
+     Lista las dependencias que faltan e instálalas sólo con confirmación.
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
    Si informa choques, para y pregunta.
-10. **Línea base.** Corre `lint`, `lint:styles` y `typecheck` y copia los
-    números a `docs/TECH-DEBT.md`. No arregles nada en este cambio: la
-    adopción y los arreglos van en cambios separados.
+10. **Línea base.** Corre los scripts de `proyecto.scripts` (lint, estilos y
+    tipos, con sus nombres reales) y copia los números a `docs/TECH-DEBT.md`.
+    No arregles nada en este cambio: la adopción y los arreglos van en cambios
+    separados.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de
     `${CLAUDE_PLUGIN_ROOT}/templates/ci.yml` que comprueban el tope de
     `CLAUDE.md` y los `paths` de las rules; si no tiene, propón la plantilla
     entera.
 12. **Lo que sigue.** Si faltan `PRODUCT.md` o `DESIGN.md`, propón
-    `/frontend-standards:product` y después `/frontend-standards:skin`.
+    `/frontend-standards:product` y después `/frontend-standards:skin`. Si el
+    proyecto ya tiene hooks propios de Claude que lintean, propón apagar en
+    `comprobaciones` los del plugin que repiten (`lint`, `typecheck`).
 
 ## Reporte
 
@@ -87,8 +101,8 @@ Ningún commit sin confirmación explícita (`/frontend-standards:ship`).
 
 ## Qué no hacer
 
-- Reemplazar un `CLAUDE.md`, un `eslint.config.*` o un `settings.json` que ya
-  existen.
+- Reemplazar un `CLAUDE.md`, la configuración de un linter o un `settings.json`
+  que ya existen.
 - Arreglar en la adopción los errores de lint que aparecen: van a
   `docs/TECH-DEBT.md`.
 - Inventar el stack, los comandos o la estructura: se leen del repo.

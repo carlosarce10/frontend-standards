@@ -14,8 +14,9 @@ plugins/frontend-standards/
 ├── rules/base/<conjunto>/        # las rules de cada conjunto; standard.json (versión y conjuntos)
 ├── skills/<nombre>/SKILL.md      # una skill por carpeta, con sus scripts al lado
 ├── hooks/                        # hooks.json, format.mjs, verify.mjs, common.mjs
-├── presets/                      # eslint.config.js y stylelint.config.js
-└── templates/                    # lo que adopt copia a un proyecto
+├── stacks/<stack>/               # stack.json, preset del linter, scripts y secciones de CLAUDE.md
+├── presets/                      # stylelint.config.js, común a todos los stacks
+└── templates/                    # lo que adopt copia a un proyecto, sin nada de un stack
 tests/                            # node:test; fixtures/ para los presets
 docs/                             # DECISIONS.md y CHANGELOG.md
 ```

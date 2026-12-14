@@ -8,6 +8,6 @@ ID. Formato en `.claude/rules/docs.md`.
 
 - **Fecha:** {{AAAA-MM-DD}}
 - **Decisión:** el proyecto sigue el plugin `frontend-standards` {{versión}} con
-  los conjuntos {{common, ux, vue, vuetify, typescript, playwright}}.
+  los conjuntos {{los de `reglas` en `.claude/standard.json`}}.
 - **Por qué:** {{…}}
 - **Descartado:** {{…}}

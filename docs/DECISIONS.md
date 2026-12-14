@@ -140,6 +140,8 @@ esperan confirmación.
 - **Por qué:** un proyecto en JavaScript no carga las reglas de TypeScript, uno
   sin E2E no carga las de Playwright, y uno con Vue sin Vuetify no carga las de
   Vuetify.
+- **Ampliada por E-16:** los conjuntos de un framework viven en su paquete de
+  `stacks/`; el resto es el núcleo.
 
 ## E-14 · El plugin se llama `frontend-standards`
 
@@ -176,3 +178,26 @@ install` instala para el usuario si no se le da `--scope`.
   (un descuido con el ámbito bastaba para tocar repos ajenos).
 - **Consecuencia:** un `standard.json` sin la marca se ignora, y `adopt` no
   adopta encima de otro estándar.
+
+## E-16 · Un núcleo sin framework y un paquete por stack, en un solo plugin
+
+- **Fecha:** 2026-12-14
+- **Decisión:** lo que depende del framework vive en `stacks/<stack>/`:
+  `stack.json` (qué dependencias lo delatan, qué conjuntos aporta, el linter,
+  la configuración de Stylelint, los permisos y el vocabulario propio), el
+  preset del linter, los scripts y las secciones de `CLAUDE.md`. Todo lo demás
+  (rules del núcleo, plantillas, skills, hooks y el preset de Stylelint) no
+  nombra un framework. `adopt` corre `detect.mjs`, que lee el `package.json`
+  del proyecto y dice qué tomar. Hay dos stacks: `vue` y `react`.
+- **Por qué:** 14 de las 21 rules y 5 de las 7 skills ya eran comunes, y las
+  rules se copian por conjunto, así que un proyecto React nunca recibe las de
+  Vue aunque vivan en el mismo plugin. Lo que estaba mal era que lo de Vue se
+  colaba en lo común; una frontera con prueba lo evita.
+- **Descartado:** un plugin o un repo por framework (triplica el núcleo, que
+  empieza a divergir, y pide una versión y una sincronización por plugin);
+  ramificar en la prosa de `adopt` («si es Vue…, si es React…»), que nadie
+  prueba.
+- **Consecuencia:** un stack nuevo (Angular, cuando haya un proyecto) es una
+  carpeta en `stacks/` con su `stack.json`; las pruebas exigen que apunte a
+  conjuntos y archivos que existen y que la plantilla de `CLAUDE.md` tenga
+  sus secciones.

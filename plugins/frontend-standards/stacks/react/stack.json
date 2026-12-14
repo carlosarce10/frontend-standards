@@ -1,0 +1,27 @@
+{
+  "stack": "react",
+  "descripcion": "React 19 con TypeScript y Vite: React Router, TanStack Query, React Hook Form con Zod y React Aria Components.",
+  "detecta": ["react"],
+  "conjuntos": [],
+  "lint": "oxlint",
+  "copia": [],
+  "stylelint": { "vue": false, "themeTriplets": false },
+  "scripts": "package-scripts.json",
+  "claude": "CLAUDE.stack.md",
+  "permisos": ["Bash(npx oxlint*)", "Bash(npx tsc *)"],
+  "vocabulario": [
+    "React",
+    "JSX",
+    "oxlint",
+    "useState",
+    "useEffect",
+    "useMemo",
+    "useCallback",
+    "useRef",
+    "TanStack",
+    "React Hook Form",
+    "Zod",
+    "forwardRef",
+    "className"
+  ]
+}

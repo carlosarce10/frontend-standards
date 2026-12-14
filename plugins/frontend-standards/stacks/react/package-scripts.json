@@ -1,0 +1,31 @@
+{
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "lint:styles": "stylelint \"src/**/*.{scss,css}\" --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run format:check && npm run lint && npm run lint:styles && npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mts,js,jsx,mjs}": [
+      "oxlint --deny-warnings --no-error-on-unmatched-pattern --fix",
+      "prettier --write"
+    ],
+    "*.{scss,css}": ["stylelint --fix --allow-empty-input", "prettier --write"],
+    "*.{json,md,yml,yaml,html}": "prettier --write"
+  },
+  "devDependencies": [
+    "oxlint",
+    "oxlint-tsgolint",
+    "typescript",
+    "prettier",
+    "stylelint",
+    "stylelint-config-standard-scss",
+    "husky",
+    "lint-staged"
+  ]
+}

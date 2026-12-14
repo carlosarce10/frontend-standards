@@ -7,7 +7,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PRESETS = path.join(ROOT, 'plugins', 'frontend-standards', 'presets');
+const PLUGIN = path.join(ROOT, 'plugins', 'frontend-standards');
+const PRESETS = {
+  'eslint.config.js': path.join(PLUGIN, 'stacks', 'vue', 'eslint.config.js'),
+  'stylelint.config.js': path.join(PLUGIN, 'presets', 'stylelint.config.js'),
+};
 // Dentro del repo, para que los imports del preset encuentren node_modules.
 const WORK = path.join(ROOT, 'tests', '.tmp', `presets-${process.pid}`);
 const installed = fs.existsSync(path.join(ROOT, 'node_modules', 'eslint'));
@@ -24,8 +28,8 @@ before(async () => {
   fs.cpSync(path.join(ROOT, 'tests', 'fixtures', 'preset-app'), WORK, {
     recursive: true,
   });
-  for (const file of ['eslint.config.js', 'stylelint.config.js']) {
-    fs.copyFileSync(path.join(PRESETS, file), path.join(WORK, file));
+  for (const [file, from] of Object.entries(PRESETS)) {
+    fs.copyFileSync(from, path.join(WORK, file));
   }
 
   const { ESLint } = await import('eslint');

@@ -12,7 +12,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 | **Rules**      | 21 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
 | **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
-| **Presets**    | `eslint.config.js` y `stylelint.config.js` para Vue 3 + Vuetify 3 + TypeScript                                   |
+| **Presets**    | `stylelint.config.js` para todo stack, y el del linter de cada uno: ESLint en Vue (`stacks/vue/`)                |
 | **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI |
 
 ## El estándar `.claude/` de un proyecto

@@ -10,7 +10,6 @@
       "Bash(npm run build*)",
       "Bash(npx prettier --write *)",
       "Bash(npx prettier --check *)",
-      "Bash(npx eslint *)",
       "Bash(npx stylelint *)",
       "Bash(npx vitest run *)",
       "Bash(git status*)",

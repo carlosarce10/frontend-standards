@@ -12,6 +12,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 | **Rules**      | 22 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
 | **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
+| **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)            |
 | **Presets**    | `stylelint.config.js` para todo stack, y el del linter de cada uno: ESLint en Vue (`stacks/vue/`)                |
 | **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI |
 
@@ -45,6 +46,21 @@ Las propias de un proyecto llevan
 `# conjunto: project · propia de <proyecto>; se cambia aquí`, y `sync-rules`
 nunca las toca.
 
+## Stacks
+
+El núcleo (rules, skills, hooks, plantillas y el preset de Stylelint) no depende
+de ningún framework. Lo que sí depende de uno vive en `stacks/<stack>/`, y `adopt`
+corre `detect.mjs` para saber qué stack es el proyecto, qué conjuntos lleva y
+qué tiene ya (linters, gestor de hooks de git y los nombres de sus scripts).
+
+| Stack   | Se reconoce por | Conjuntos que añade        | Linter                      |
+| ------- | --------------- | -------------------------- | --------------------------- |
+| `vue`   | `vue`           | `vue`, y `vuetify` si está | ESLint, con preset          |
+| `react` | `react`         | ninguno todavía            | oxlint, con el del proyecto |
+
+Todo proyecto lleva además `common` y `ux`; `typescript` si usa TypeScript y
+`playwright` si tiene `@playwright/test`.
+
 ## Instalar
 
 Siempre por proyecto, desde su raíz. Sin `--scope`, `claude plugin install`
@@ -73,9 +89,12 @@ Los hooks sólo actúan en repos cuyo `.claude/standard.json` dice
 `"estandar": "frontend-standards"`. En cualquier otro, incluido uno que siga
 otro estándar con el mismo archivo, no hacen nada aunque el plugin esté
 instalado; `sync-rules` también se niega. Necesitan `node` 22 o
-posterior en el `PATH`, y usan el Prettier, el ESLint, el Stylelint y el script
-`typecheck` de cada proyecto; lo que un proyecto no tenga instalado o
-configurado, se salta.
+posterior en el `PATH`, y usan el Prettier, el oxlint o el ESLint, el Stylelint
+y el script `typecheck` de cada proyecto; lo que un proyecto no tenga instalado
+o configurado, se salta. El hook de cierre tiene un solo plazo para todo: lo que
+no cabe no bloquea, se avisa y queda para el CI. Un proyecto con hooks propios
+apaga los que repiten con `"comprobaciones"` en su `standard.json` (`formato`,
+`lint` o `typecheck` en `false`).
 
 ## Usarlo en un proyecto
 

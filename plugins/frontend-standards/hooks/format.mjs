@@ -1,6 +1,7 @@
 // PostToolUse: en un proyecto que adoptó el estándar, anota el archivo editado
 // para el Stop y lo formatea con el Prettier del propio proyecto. Fuera de un
-// proyecto adoptado, o sin Prettier instalado, no hace nada.
+// proyecto adoptado no hace nada; sin Prettier instalado, o con
+// `"comprobaciones": { "formato": false }`, sólo lo anota.
 import fs from 'node:fs';
 import {
   appendEdited,
@@ -8,6 +9,7 @@ import {
   findProjectRoot,
   outputOf,
   readInput,
+  readStandard,
   relativeInside,
   resolveBin,
   runNode,
@@ -22,6 +24,11 @@ const rel = root && relativeInside(root, file);
 if (!rel) process.exit(0);
 
 appendEdited(editedListPath(input.session_id), root, rel);
+
+// Un proyecto con su propio formateo al editar apaga éste para no correrlo dos
+// veces; el Stop sigue revisando el archivo.
+const checks = { formato: true, ...readStandard(root)?.comprobaciones };
+if (!checks.formato) process.exit(0);
 
 const prettier = resolveBin(root, 'prettier');
 if (!prettier) process.exit(0);

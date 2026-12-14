@@ -121,6 +121,8 @@ esperan confirmación.
 - **Ampliada por E-15:** el archivo solo no basta, porque otro estándar usa el
   mismo; hace falta la marca `estandar`. Y el plugin ya no se instala para
   toda la máquina, sino por proyecto.
+- **Ampliada por E-17:** el Stop corre también oxlint, todo comparte un plazo, y
+  `comprobaciones` gana `formato`.
 
 ## E-12 · Los presets se copian al proyecto
 
@@ -201,3 +203,23 @@ install` instala para el usuario si no se le da `--scope`.
   carpeta en `stacks/` con su `stack.json`; las pruebas exigen que apunte a
   conjuntos y archivos que existen y que la plantilla de `CLAUDE.md` tenga
   sus secciones.
+
+## E-17 · El hook de cierre corre el linter del stack dentro de un solo plazo
+
+- **Fecha:** 2026-12-14
+- **Decisión:** el Stop corre oxlint sobre el JavaScript y el TypeScript
+  editados si el proyecto lo configura (`.oxlintrc.json`), con `--type-aware`
+  si tiene `oxlint-tsgolint`; ESLint y Stylelint, como antes. Todas las
+  comprobaciones de todos los proyectos comparten un plazo de 220 s, por debajo
+  de los 240 s del `timeout` del Stop; lo que no cabe o se corta no bloquea y
+  se avisa con un `systemMessage`. `comprobaciones` gana `formato`, que apaga
+  Prettier al editar pero sigue anotando el archivo para el Stop.
+- **Por qué:** un proyecto con oxlint se quedaba sin lint al cerrar. Y los topes
+  sueltos (ESLint 90 s, Stylelint 60 s, typecheck 150 s) sumaban 300 s:
+  Claude Code podía cortar el hook a medias, sin decir qué faltó. Un proyecto
+  con hooks propios necesita apagar también el formato para no correrlo dos
+  veces.
+- **Descartado:** pasar los `.vue` a oxlint (sólo lee bien JavaScript y
+  TypeScript, y en Vue ya está ESLint); subir el `timeout` del Stop, que sólo
+  alarga la espera de cada respuesta.
+- **Amplía E-11.**

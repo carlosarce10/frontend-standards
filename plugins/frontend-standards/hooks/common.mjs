@@ -20,8 +20,19 @@ export const ESTANDAR = JSON.parse(
 ).estandar;
 
 export const ESLINT_FILE = /\.(?:[cm]?[jt]sx?|vue)$/;
+// oxlint sólo lee bien JavaScript y TypeScript: un .vue se queda para ESLint.
+export const OXLINT_FILE = /\.(?:[cm]?[jt]sx?)$/;
 export const STYLELINT_FILE = /\.(?:vue|s?css)$/;
 export const TYPED_FILE = /\.(?:[cm]?tsx?|vue)$/;
+
+/**
+ * Tope de todo el Stop, en milisegundos, para todas las herramientas y todos
+ * los proyectos juntos. Tiene que caber, con margen, en el `timeout` del Stop
+ * de hooks.json: lo que no cabe se queda para el CI en vez de que Claude Code
+ * corte el hook a medias. Las pruebas lo bajan con
+ * FRONTEND_STANDARDS_STOP_BUDGET_MS.
+ */
+export const STOP_BUDGET_MS = 220_000;
 
 /** Lee el JSON que Claude Code manda por stdin. Vacío si no hay. */
 export function readInput() {
@@ -142,6 +153,7 @@ export function resolveBin(root, pkg, binName = pkg) {
 
 const CONFIG_FILES = {
   eslint: /^eslint\.config\.[cm]?[jt]s$/,
+  oxlint: /^(?:\.oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s)$/,
   stylelint:
     /^(?:stylelint\.config\.[cm]?js|\.stylelintrc(?:\.(?:json|ya?ml|[cm]?js))?)$/,
 };
@@ -149,7 +161,8 @@ const CONFIG_FILES = {
 /**
  * ¿El proyecto configura la herramienta? Sin configuración, ESLint y Stylelint
  * fallan siempre, y el Stop bloquearía cada respuesta por algo que no se
- * arregla editando código.
+ * arregla editando código. oxlint sí corre sin ella, pero entonces no es el
+ * linter que el proyecto eligió.
  */
 export function hasConfig(root, tool) {
   if (fs.readdirSync(root).some((name) => CONFIG_FILES[tool].test(name)))

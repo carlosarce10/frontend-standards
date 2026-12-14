@@ -30,6 +30,11 @@ Una entrada por versión del plugin, la más reciente arriba.
   (`rgb()`/`rgba()` con comas y el alfa en número, para tripletes de tema como
   los de Vuetify). Apagados, el preset no pide nada de Vue y vale la notación
   moderna de color. `detect.mjs` los da según el stack.
+- El hook de cierre corre oxlint en los proyectos que lo configuran (con
+  `--type-aware` si tienen `oxlint-tsgolint`), y todas sus comprobaciones
+  comparten un plazo que cabe en el `timeout` del hook: lo que no cabe no
+  bloquea y se avisa (E-17). `"comprobaciones": { "formato": false }` apaga
+  Prettier al editar, para proyectos con su propio formateo.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

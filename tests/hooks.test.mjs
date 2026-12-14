@@ -1,5 +1,5 @@
-// Los hooks con binarios falsos de Prettier, ESLint, Stylelint y typecheck,
-// para probar su lógica sin instalar nada.
+// Los hooks con binarios falsos de Prettier, ESLint, oxlint, Stylelint y
+// typecheck, para probar su lógica sin instalar nada.
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,19 +10,20 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOOKS = path.join(ROOT, 'plugins', 'frontend-standards', 'hooks');
+const { STOP_BUDGET_MS } = await import(path.join(HOOKS, 'common.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-standards-hooks-'));
 
 let project;
 let data;
 let session = 0;
 
-// Un paquete falso: su `bin` corre `body` con los argumentos.
-function fakeBin(pkg, body) {
+// Un paquete falso: su `bin` (`binName`) corre `body` con los argumentos.
+function fakeBin(pkg, body, binName = pkg) {
   const dir = path.join(project, 'node_modules', pkg);
   fs.mkdirSync(path.join(dir, 'bin'), { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'package.json'),
-    JSON.stringify({ name: pkg, bin: { [pkg]: './bin/cli.mjs' } }),
+    JSON.stringify({ name: pkg, bin: { [binName]: './bin/cli.mjs' } }),
   );
   fs.writeFileSync(
     path.join(dir, 'bin', 'cli.mjs'),
@@ -30,13 +31,34 @@ function fakeBin(pkg, body) {
   );
 }
 
-function hook(name, input) {
+function hook(name, input, env = {}) {
   return spawnSync(process.execPath, [path.join(HOOKS, name)], {
     input: JSON.stringify(input),
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_PLUGIN_DATA: data },
+    env: { ...process.env, CLAUDE_PLUGIN_DATA: data, ...env },
   });
 }
+
+// Anota los archivos en la lista de la sesión, como al editarlos.
+function edit(id, ...rels) {
+  for (const rel of rels) {
+    hook('format.mjs', {
+      session_id: id,
+      tool_input: { file_path: path.join(project, rel) },
+    });
+  }
+}
+
+// Un oxlint falso que guarda sus argumentos y falla con BADOX.
+function fakeOxlint() {
+  write('.oxlintrc.json', '{}\n');
+  fakeBin(
+    'oxlint',
+    "fs.writeFileSync('oxlint-args.json', JSON.stringify(process.argv.slice(2))); const bad = files.filter((f) => fs.readFileSync(f, 'utf8').includes('BADOX')); if (bad.length) { console.log(bad.map((f) => f + ': regla de oxlint').join('\\n')); process.exit(1); }",
+  );
+}
+const oxlintArgs = () =>
+  JSON.parse(fs.readFileSync(path.join(project, 'oxlint-args.json'), 'utf8'));
 
 function write(rel, content) {
   const file = path.join(project, rel);
@@ -282,4 +304,93 @@ test('format: manda el standard.json más cercano, aunque un padre sea de este e
   assert.equal(r.status, 0);
   assert.equal(fs.readFileSync(file, 'utf8'), 'const a = 1;');
   assert.ok(!fs.existsSync(listFile(`s${session}`)));
+});
+
+test('format: con `formato: false` no formatea, pero anota para el Stop', () => {
+  writeStandard({ comprobaciones: { formato: false } });
+  const file = write('src/a.ts', 'const a = 1;');
+  const r = hook('format.mjs', {
+    session_id: `s${session}`,
+    tool_input: { file_path: file },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'const a = 1;');
+  assert.equal(
+    fs.readFileSync(listFile(`s${session}`), 'utf8'),
+    `${project}\tsrc${path.sep}a.ts\n`,
+  );
+});
+
+test('verify: oxlint revisa JS y TS, nunca un .vue', () => {
+  fakeOxlint();
+  write('src/a.ts', 'ok'); // para que el typecheck falso pase
+  write('src/b.tsx', 'BADOX');
+  write('src/c.vue', 'BADOX');
+  const id = `s${session}`;
+  edit(id, 'src/a.ts', 'src/b.tsx', 'src/c.vue');
+  const r = hook('verify.mjs', { session_id: id });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /oxlint[\s\S]*src\/b\.tsx: regla de oxlint/);
+  const args = oxlintArgs();
+  for (const flag of [
+    '--deny-warnings',
+    '--no-error-on-unmatched-pattern',
+    '--format=unix',
+  ]) {
+    assert.ok(args.includes(flag), `falta ${flag}`);
+  }
+  assert.ok(!args.includes('--type-aware'), 'sin tsgolint no hay tipos');
+  assert.ok(!args.some((a) => a.endsWith('.vue')), 'un .vue no va a oxlint');
+});
+
+test('verify: con oxlint-tsgolint instalado, oxlint corre con tipos', () => {
+  fakeOxlint();
+  fakeBin('oxlint-tsgolint', '', 'tsgolint');
+  write('src/a.ts', 'ok');
+  const id = `s${session}`;
+  edit(id, 'src/a.ts');
+  assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
+  assert.ok(oxlintArgs().includes('--type-aware'));
+});
+
+test('verify: sin configuración de oxlint no lo corre', () => {
+  fakeOxlint();
+  fs.rmSync(path.join(project, '.oxlintrc.json'));
+  write('src/a.ts', 'ok');
+  write('src/b.ts', 'BADOX');
+  const id = `s${session}`;
+  edit(id, 'src/b.ts');
+  assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
+  assert.ok(!fs.existsSync(path.join(project, 'oxlint-args.json')));
+});
+
+test('verify: un solo plazo para todo; lo que no cabe no bloquea y se avisa', () => {
+  fakeBin('eslint', 'await new Promise((r) => setTimeout(r, 10_000));');
+  write('src/a.ts', 'ok');
+  write('src/b.scss', 'BADCSS');
+  const id = `s${session}`;
+  edit(id, 'src/a.ts', 'src/b.scss');
+  const start = Date.now();
+  const r = hook(
+    'verify.mjs',
+    { session_id: id },
+    { FRONTEND_STANDARDS_STOP_BUDGET_MS: '1500' },
+  );
+  assert.ok(Date.now() - start < 6_000, 'el plazo corta el ESLint lento');
+  assert.equal(r.status, 0, r.stderr);
+  const { systemMessage } = JSON.parse(r.stdout);
+  assert.match(systemMessage, /Sin tiempo para: ESLint[\s\S]*Stylelint/);
+  assert.ok(!fs.existsSync(listFile(id)));
+});
+
+test('el plazo del Stop cabe, con margen, en su timeout de hooks.json', () => {
+  const { hooks } = JSON.parse(
+    fs.readFileSync(path.join(HOOKS, 'hooks.json'), 'utf8'),
+  );
+  const [stop] = hooks.Stop[0].hooks;
+  assert.match(stop.args.join(' '), /verify\.mjs/);
+  assert.ok(
+    STOP_BUDGET_MS + 15_000 <= stop.timeout * 1000,
+    `${STOP_BUDGET_MS} ms de plazo con un timeout de ${stop.timeout} s`,
+  );
 });

@@ -91,8 +91,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
     entera.
 12. **Lo que sigue.** Si faltan `PRODUCT.md` o `DESIGN.md`, propón
     `/frontend-standards:product` y después `/frontend-standards:skin`. Si el
-    proyecto ya tiene hooks propios de Claude que lintean, propón apagar en
-    `comprobaciones` los del plugin que repiten (`lint`, `typecheck`).
+    proyecto ya tiene hooks propios de Claude que formatean o lintean, propón
+    apagar en `comprobaciones` los del plugin que repiten (`formato`, `lint`,
+    `typecheck`).
 
 ## Reporte
 

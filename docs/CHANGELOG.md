@@ -25,6 +25,11 @@ Una entrada por versión del plugin, la más reciente arriba.
   `paths` de `e2e.md` cubren una carpeta `e2e/` en cualquier sitio. La skill
   `skin` y las plantillas de la piel, de `DESIGN.md` y de `TECH-DEBT.md` dejan
   de suponer Vuetify y ESLint.
+- El preset de Stylelint gana dos interruptores en `CONFIG`: `vue` (extiende la
+  config de Vue y admite `:deep()` y `:slotted()`) y `themeTriplets`
+  (`rgb()`/`rgba()` con comas y el alfa en número, para tripletes de tema como
+  los de Vuetify). Apagados, el preset no pide nada de Vue y vale la notación
+  moderna de color. `detect.mjs` los da según el stack.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

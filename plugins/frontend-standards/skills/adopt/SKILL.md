@@ -71,8 +71,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      una propia, compárala con el preset y propón cada regla que falte, una por
      una; no la reemplaces. Si `copia` está vacío, el stack aún no trae preset:
      se queda la del proyecto.
-   - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`, con
-     `CONFIG.vue` y `CONFIG.themeTriplets` como dice `stylelint`.
+   - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`:
+     `CONFIG.vue` y `CONFIG.themeTriplets` como los da `stylelint` en la salida
+     de `detect.mjs`, y las hojas de tokens y de familias en sus rutas reales.
    - Une los scripts de `paquete.scripts` sin pisar los que existen ni repetir
      uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`). Su
      bloque de `lint-staged` sólo si el proyecto no tiene gestor de hooks de git

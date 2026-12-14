@@ -1,11 +1,12 @@
-// frontend-standards · preset de Stylelint para SCSS y los <style> de Vue.
+// frontend-standards · preset de Stylelint para SCSS y CSS, en cualquier stack.
 //
-// /frontend-standards:adopt lo copia a la raíz del proyecto, y desde ahí es del proyecto:
-// ajusta CONFIG a sus rutas. Las reglas de diseño son errores; la salida es un
-// `stylelint-disable-next-line <regla> -- <motivo>` que queda a la vista.
+// /frontend-standards:adopt lo copia a la raíz del proyecto, y desde ahí es del
+// proyecto: ajusta CONFIG a sus rutas y a su stack. Las reglas de diseño son
+// errores; la salida es un `stylelint-disable-next-line <regla> -- <motivo>` que
+// queda a la vista.
 //
-// Dependencias: stylelint stylelint-config-standard-scss
-// stylelint-config-recommended-vue postcss-html
+// Dependencias: stylelint stylelint-config-standard-scss; con CONFIG.vue,
+// además stylelint-config-recommended-vue postcss-html
 
 const CONFIG = {
   // Hojas que definen los tokens: ahí sí van valores literales.
@@ -16,6 +17,13 @@ const CONFIG = {
   fontSize: '--font-size-',
   shadow: '--shadow-',
   radius: '--radius-',
+  // El proyecto tiene componentes .vue: lee sus <style> y admite :deep() y
+  // :slotted().
+  vue: true,
+  // Las variables de tema son tripletes con comas (`15,118,110`), como las de
+  // Vuetify: sólo funcionan en rgb()/rgba() con comas y el alfa en número. Sin
+  // ellos, vale la notación moderna de stylelint-config-standard.
+  themeTriplets: true,
 };
 
 // BEM: bloque, bloque__elemento, bloque--modificador.
@@ -26,7 +34,7 @@ const token = (prefix) => new RegExp(`^var\\(${prefix}`);
 export default {
   extends: [
     'stylelint-config-standard-scss',
-    'stylelint-config-recommended-vue/scss',
+    ...(CONFIG.vue ? ['stylelint-config-recommended-vue/scss'] : []),
   ],
   ignoreFiles: ['dist/**', 'dist-*/**', 'coverage/**', 'node_modules/**'],
 
@@ -47,12 +55,12 @@ export default {
           'Un rgb() con números es tan fijo como un hex: usa una variable de tema.',
       },
     ],
-    // Las variables de tema de Vuetify son tripletes con comas (`15,118,110`):
-    // sólo funcionan en rgb()/rgba() con comas.
-    'color-function-notation': 'legacy',
-    'alpha-value-notation': 'number',
-    // rgb() y rgba() son alias: los dos valen.
-    'color-function-alias-notation': null,
+    // Tripletes de tema: rgb()/rgba() con comas, y los dos alias valen.
+    ...(CONFIG.themeTriplets && {
+      'color-function-notation': 'legacy',
+      'alpha-value-notation': 'number',
+      'color-function-alias-notation': null,
+    }),
 
     // ── Tipografía, profundidad y radios: sólo tokens ─────────────────────
     'property-disallowed-list': [
@@ -77,9 +85,16 @@ export default {
         message: 'Clases en kebab-case con BEM: bloque__elemento--modificador.',
       },
     ],
+    // :global() es de <style scoped> y de CSS Modules; :deep() y :slotted(),
+    // sólo de Vue.
     'selector-pseudo-class-no-unknown': [
       true,
-      { ignorePseudoClasses: ['deep', 'slotted', 'global'] },
+      {
+        ignorePseudoClasses: [
+          'global',
+          ...(CONFIG.vue ? ['deep', 'slotted'] : []),
+        ],
+      },
     ],
 
     // ── Apagadas: cosmética que no dice nada de diseño ────────────────────
@@ -92,7 +107,8 @@ export default {
     'scss/double-slash-comment-empty-line-before': null,
     'scss/dollar-variable-empty-line-before': null,
     'color-hex-length': null,
-    // Chocan con los nombres de tokens y de Vuetify, o con BEM.
+    // Chocan con los nombres de tokens y de la librería de componentes, o con
+    // BEM.
     'custom-property-pattern': null,
     'keyframes-name-pattern': null,
     'no-descending-specificity': null,

@@ -18,6 +18,9 @@ const installed = fs.existsSync(path.join(ROOT, 'node_modules', 'eslint'));
 
 let eslintByFile;
 let stylelintByFile;
+// El mismo preset de Stylelint con CONFIG de un proyecto sin Vue ni tripletes.
+let plainConfig;
+let plainByFile;
 
 const byFile = (entries) => new Map(entries);
 const rulesOf = (map, rel) => new Set(map.get(rel) ?? []);
@@ -46,21 +49,34 @@ before(async () => {
   );
 
   const stylelint = (await import('stylelint')).default;
-  const { results } = await stylelint.lint({
-    files: 'src/**/*.{scss,vue}',
-    cwd: WORK,
-    configFile: path.join(WORK, 'stylelint.config.js'),
-  });
-  stylelintByFile = byFile(
-    results.map((r) => [
-      path.relative(WORK, r.source).split(path.sep).join('/'),
-      [
-        ...r.warnings.map((w) => w.rule),
-        ...r.invalidOptionWarnings.map((w) => `invalid: ${w.text}`),
-        ...r.parseErrors.map((e) => `parse: ${e.text}`),
-      ],
-    ]),
+  const lintStyles = async (files, configFile) => {
+    const { results } = await stylelint.lint({ files, cwd: WORK, configFile });
+    return byFile(
+      results.map((r) => [
+        path.relative(WORK, r.source).split(path.sep).join('/'),
+        [
+          ...r.warnings.map((w) => w.rule),
+          ...r.invalidOptionWarnings.map((w) => `invalid: ${w.text}`),
+          ...r.parseErrors.map((e) => `parse: ${e.text}`),
+        ],
+      ]),
+    );
+  };
+  stylelintByFile = await lintStyles(
+    'src/**/*.{scss,vue}',
+    path.join(WORK, 'stylelint.config.js'),
   );
+
+  let plain = fs.readFileSync(PRESETS['stylelint.config.js'], 'utf8');
+  for (const key of ['vue', 'themeTriplets']) {
+    const on = `\n  ${key}: true,\n`;
+    assert.equal(plain.split(on).length, 2, `CONFIG.${key} no está en true`);
+    plain = plain.replace(on, `\n  ${key}: false,\n`);
+  }
+  const plainFile = path.join(WORK, 'stylelint.plain.config.js');
+  fs.writeFileSync(plainFile, plain);
+  plainConfig = (await import(plainFile)).default;
+  plainByFile = await lintStyles('src/**/*.scss', plainFile);
 });
 
 after(() => fs.rmSync(WORK, { recursive: true, force: true }));
@@ -180,4 +196,37 @@ test('Stylelint: color, tipografía, sombra, radio y BEM', needsDeps, () => {
     .get('src/modules/orders/components/BadColor.vue')
     .filter((r) => r === 'declaration-property-value-allowed-list').length;
   assert.equal(allowed, 3, 'font-size, box-shadow y border-radius');
+});
+
+test(
+  'Stylelint: la notación de color sigue a CONFIG.themeTriplets',
+  needsDeps,
+  () => {
+    const modern = 'src/assets/styles/components/_c-badge.scss';
+    const legacy = 'src/assets/styles/components/_c-card.scss';
+    assert.ok(
+      rulesOf(stylelintByFile, modern).has('alpha-value-notation'),
+      'con tripletes, el alfa en porcentaje no vale',
+    );
+    assert.deepEqual(plainByFile.get(modern), [], 'sin tripletes, sí');
+    assert.ok(
+      rulesOf(plainByFile, legacy).has('color-function-alias-notation'),
+      'sin tripletes, rgba() no vale',
+    );
+    assert.deepEqual(
+      plainByFile.get('src/assets/styles/elements/_typography.scss'),
+      [],
+    );
+  },
+);
+
+test('Stylelint: sin CONFIG.vue no pide nada de Vue', needsDeps, () => {
+  assert.ok(
+    !plainConfig.extends.some((c) => c.includes('vue')),
+    `extiende ${plainConfig.extends}`,
+  );
+  const ignored =
+    plainConfig.rules['selector-pseudo-class-no-unknown'][1]
+      .ignorePseudoClasses;
+  assert.deepEqual(ignored, ['global']);
 });

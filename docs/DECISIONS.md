@@ -118,6 +118,9 @@ esperan confirmación.
   bloquea, y el Stop bloquea una sola vez por turno.
 - **Por qué:** el plugin se instala una vez para todos los proyectos de la
   máquina, y no debe tocar repos que no lo adoptaron.
+- **Ampliada por E-15:** el archivo solo no basta, porque otro estándar usa el
+  mismo; hace falta la marca `estandar`. Y el plugin ya no se instala para
+  toda la máquina, sino por proyecto.
 
 ## E-12 · Los presets se copian al proyecto
 
@@ -153,3 +156,23 @@ esperan confirmación.
   plugin).
 - **Consecuencia:** se parece al plugin de trabajo `frontend-skills`. Los dos
   conviven porque cada uno se instala por proyecto.
+
+## E-15 · La marca `estandar` en `standard.json` y la instalación por proyecto
+
+- **Fecha:** 2026-12-14
+- **Decisión:** el `.claude/standard.json` de un proyecto adoptado lleva
+  `"estandar": "frontend-standards"`, igual que `rules/base/standard.json`.
+  Los hooks y `sync.mjs` sólo actúan si coinciden; el primer `standard.json`
+  de la ruta hacia arriba decide, aunque un directorio padre sea de este
+  estándar. El README instala el plugin con `--scope project` o `local`.
+- **Por qué:** el estándar de trabajo usa el mismo archivo con los mismos
+  campos. Sin la marca, un plugin instalado para el usuario correría sus
+  hooks en esos repos, y un `sync-rules` lanzado ahí por error pisaría rules
+  de un conjunto con el mismo nombre (`common`). Además, `claude plugin
+install` instala para el usuario si no se le da `--scope`.
+- **Descartado:** otro nombre de archivo (rompe el estándar `.claude/`
+  compartido); detectar el estándar por la cabecera de las rules (un repo
+  recién adoptado aún no tiene rules); confiar sólo en instalar por proyecto
+  (un descuido con el ámbito bastaba para tocar repos ajenos).
+- **Consecuencia:** un `standard.json` sin la marca se ignora, y `adopt` no
+  adopta encima de otro estándar.

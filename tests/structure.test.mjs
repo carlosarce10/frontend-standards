@@ -80,6 +80,12 @@ test('la versión es la misma en plugin.json y en standard.json', () => {
   );
 });
 
+test('la marca del estándar es el nombre del plugin, en la base y en la plantilla', () => {
+  const name = json(PLUGIN, '.claude-plugin', 'plugin.json').name;
+  assert.equal(json(BASE, 'standard.json').estandar, name);
+  assert.equal(json(PLUGIN, 'templates', 'standard.json').estandar, name);
+});
+
 test('el marketplace apunta al plugin', () => {
   const market = json(ROOT, '.claude-plugin', 'marketplace.json');
   const entry = market.plugins.find((p) => p.name === 'frontend-standards');

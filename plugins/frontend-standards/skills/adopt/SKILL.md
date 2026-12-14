@@ -27,14 +27,17 @@ estándar, en `${CLAUDE_PLUGIN_ROOT}/rules/base/standard.json`.
 ## Pasos
 
 1. **Punto de partida.** Raíz de un repo git con el árbol limpio; si no lo está,
-   pregunta. Si ya existe `.claude/standard.json`, el repo ya adoptó el
-   estándar: usa `/frontend-standards:sync-rules`.
+   pregunta. Si ya existe `.claude/standard.json` con
+   `"estandar": "frontend-standards"`, el repo ya adoptó el estándar: usa
+   `/frontend-standards:sync-rules`. Si existe sin esa marca, el repo sigue otro
+   estándar: para y dilo. No se adopta encima de otro.
 2. **Conjuntos.** Lee `package.json`: `common` y `ux` van siempre que haya
    interfaz; `vue` si está `vue`; `vuetify` si está `vuetify`; `typescript` si
    está `typescript`; `playwright` si está `@playwright/test`. Si el stack no
    tiene conjunto (React, por ejemplo), dilo y adopta sólo los que apliquen.
-3. **`.claude/standard.json`** desde la plantilla: la versión de la base y los
-   conjuntos elegidos en `reglas`. Si el typecheck del proyecto tarda más de un
+3. **`.claude/standard.json`** desde la plantilla: la marca `estandar` tal
+   cual, la versión de la base y los conjuntos elegidos en `reglas`. Sin la
+   marca, los hooks y `sync-rules` ignoran el proyecto. Si el typecheck del proyecto tarda más de un
    minuto, añade `"comprobaciones": { "typecheck": false }` para que el hook de
    cierre no lo corra.
 4. **`.claude/settings.json`.** Sin él, copia la plantilla. Con él, une las

@@ -34,11 +34,12 @@ docs/                             # DECISIONS.md y CHANGELOG.md
 - **Las rules hablan de roles.** Nunca un color, una familia ni un valor de la
   piel de un proyecto. Lo que cambia de un proyecto a otro se lee de
   `PRODUCT.md` o de `DESIGN.md`.
-- **Toda rule lleva `paths`** y la cabecera de su conjunto
-  (`# conjunto: <c> · viene de frontend-standards (rules/base); se cambia allí,
-no aquí`), y mide 60 líneas o menos. Se copian planas a `.claude/rules/`, así que ningún
-  nombre se repite entre conjuntos. Una regla que una herramienta puede
-  verificar va al preset de lint, y la rule sólo la nombra.
+- **Toda rule lleva `paths`**, mide 60 líneas o menos y lleva la cabecera de
+  su conjunto:
+  `# conjunto: <c> · viene de frontend-standards (rules/base); se cambia allí, no aquí`.
+  Se copian planas a `.claude/rules/`, así que ningún nombre se repite entre
+  conjuntos. Una regla que una herramienta puede verificar va al preset de
+  lint, y la rule sólo la nombra.
 - **Un procedimiento con pasos es una skill**, no una rule. Una skill referencia
   sus archivos con `${CLAUDE_PLUGIN_ROOT}` o `${CLAUDE_SKILL_DIR}`.
 - **Versión:** cualquier cambio que deba llegar a los proyectos sube la

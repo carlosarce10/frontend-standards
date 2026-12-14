@@ -14,9 +14,11 @@ project`) no se tocan.
 
 ## Pasos
 
-1. Comprueba que estás en la raíz de un repo con `.claude/standard.json`. Si no
-   lo tiene, para: el repo no sigue el estándar y adoptarlo es otro trabajo
-   (`/frontend-standards:adopt`).
+1. Comprueba que estás en la raíz de un repo con `.claude/standard.json` y
+   `"estandar": "frontend-standards"`. Si no lo tiene, para: el repo no sigue
+   el estándar y adoptarlo es otro trabajo (`/frontend-standards:adopt`). Si el
+   archivo es de otro estándar, `sync.mjs` se niega: no le añadas la marca para
+   forzarlo.
 2. Comprueba la rama (`git branch --show-current`) y que el working tree esté
    limpio. Si no lo está, pregunta antes de seguir.
 3. Mira qué cambiaría, sin escribir nada:
@@ -50,5 +52,5 @@ project`) no se tocan.
 
 - Editar en el proyecto una rule que viene de la base: el cambio se pierde en la
   siguiente sincronización. Se cambia en `rules/base/` del plugin.
-- Sincronizar en un repo sin `.claude/standard.json`.
+- Sincronizar en un repo sin `.claude/standard.json` de este estándar.
 - Borrar una rule sin preguntar.

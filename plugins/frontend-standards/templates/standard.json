@@ -1,4 +1,5 @@
 {
+  "estandar": "frontend-standards",
   "version": "{{versión de rules/base/standard.json}}",
   "reglas": ["common", "ux", "vue", "vuetify", "typescript", "playwright"]
 }

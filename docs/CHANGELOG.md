@@ -7,6 +7,10 @@ Una entrada por versión del plugin, la más reciente arriba.
 - El plugin pasa a llamarse `frontend-standards` (E-14): skills
   `/frontend-standards:<skill>`, cabecera de rules `viene de frontend-standards`
   e instalación con `frontend-standards@frontend-standards`.
+- El `.claude/standard.json` de un proyecto lleva
+  `"estandar": "frontend-standards"`. Sin esa marca, los hooks no actúan y
+  `sync-rules` se niega, así que un repo de otro estándar con el mismo archivo
+  queda fuera. El README instala el plugin por proyecto (E-15).
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

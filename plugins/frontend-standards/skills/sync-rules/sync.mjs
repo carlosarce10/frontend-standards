@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Copia las rules de rules/base del plugin a .claude/rules/ del proyecto, según
-// los conjuntos que declara su .claude/standard.json (`reglas`). Sin --aplicar
-// sólo informa.
+// los conjuntos que declara su .claude/standard.json (`reglas`). Sólo si ese
+// archivo es de este estándar (`estandar`, igual que en la base). Sin
+// --aplicar sólo informa.
 //
 //   node sync.mjs                         qué cambiaría, en el directorio actual
 //   node sync.mjs --aplicar               escribe las nuevas y las actualizadas, y
@@ -68,6 +69,14 @@ export function plan({ proyecto, base }) {
   }
   const standard = readJson(standardFile);
   const baseStandard = readJson(path.join(base, 'standard.json'));
+  // Otros estándares usan el mismo archivo: sin la marca, no se toca nada.
+  if (!baseStandard.estandar || standard.estandar !== baseStandard.estandar) {
+    throw new SyncError(
+      standard.estandar
+        ? `.claude/standard.json es del estándar «${standard.estandar}», no de «${baseStandard.estandar}»: no se sincroniza.`
+        : `.claude/standard.json no dice de qué estándar es: no se sincroniza. Si el proyecto adoptó ${baseStandard.estandar}, añade "estandar": "${baseStandard.estandar}".`,
+    );
+  }
   const disponibles = Object.keys(baseStandard.conjuntos ?? {});
   const reglas = standard.reglas;
   if (!Array.isArray(reglas) || !reglas.length) {

@@ -27,7 +27,7 @@ proyecto/
 └── .claude/
     ├── settings.json         # permisos, atribución y el plugin
     ├── settings.local.json   # personal (git-ignored)
-    ├── standard.json         # { "version", "reglas": [conjuntos] }
+    ├── standard.json         # { "estandar", "version", "reglas": [conjuntos] }
     └── rules/                # rules con paths
 ```
 
@@ -47,25 +47,32 @@ nunca las toca.
 
 ## Instalar
 
+Siempre por proyecto, desde su raíz. Sin `--scope`, `claude plugin install`
+lo instala para el usuario, y los hooks correrían en todos los repos de la
+máquina. `project` lo deja en el `.claude/settings.json` del repo, para quien lo
+clone; `local`, sólo para ti.
+
 Desde este repo en disco (los cambios se ven sin reinstalar):
 
 ```bash
 claude plugin marketplace add "/Volumes/Kingston 1TB/Proyectos/frontend-standards"
-claude plugin install frontend-standards@frontend-standards
+claude plugin install frontend-standards@frontend-standards --scope local
 ```
 
 Cuando esté en GitHub:
 
 ```bash
 claude plugin marketplace add <usuario>/frontend-standards
-claude plugin install frontend-standards@frontend-standards
+claude plugin install frontend-standards@frontend-standards --scope project
 ```
 
 Con la instalación desde GitHub, un proyecto sólo recibe cambios cuando sube el
 `version` de `plugin.json`.
 
-Los hooks sólo actúan en repos con `.claude/standard.json`: en cualquier otro
-proyecto, el plugin no hace nada aunque esté instalado. Necesitan `node` 22 o
+Los hooks sólo actúan en repos cuyo `.claude/standard.json` dice
+`"estandar": "frontend-standards"`. En cualquier otro, incluido uno que siga
+otro estándar con el mismo archivo, no hacen nada aunque el plugin esté
+instalado; `sync-rules` también se niega. Necesitan `node` 22 o
 posterior en el `PATH`, y usan el Prettier, el ESLint, el Stylelint y el script
 `typecheck` de cada proyecto; lo que un proyecto no tenga instalado o
 configurado, se salta.

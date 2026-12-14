@@ -3,6 +3,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Nombre del estándar, leído de la base del plugin. Un proyecto lo adoptó si
+ * su `.claude/standard.json` dice lo mismo en `estandar`: otros estándares usan
+ * el mismo archivo, y en sus repos los hooks no deben hacer nada.
+ */
+export const ESTANDAR = JSON.parse(
+  fs.readFileSync(
+    path.join(HERE, '..', 'rules', 'base', 'standard.json'),
+    'utf8',
+  ),
+).estandar;
 
 export const ESLINT_FILE = /\.(?:[cm]?[jt]sx?|vue)$/;
 export const STYLELINT_FILE = /\.(?:vue|s?css)$/;
@@ -20,8 +35,9 @@ export function readInput() {
 
 /**
  * Raíz del proyecto que adoptó el estándar: el primer directorio, de la ruta
- * hacia arriba, con `.claude/standard.json`. Null si no hay ninguno: entonces
- * los hooks no hacen nada.
+ * hacia arriba, con `.claude/standard.json`, si ese archivo es de este
+ * estándar. Null si no hay ninguno o si el primero es de otro: entonces los
+ * hooks no hacen nada.
  */
 export function findProjectRoot(start) {
   let dir = path.resolve(start);
@@ -29,19 +45,25 @@ export function findProjectRoot(start) {
     dir = path.dirname(dir);
   }
   for (;;) {
-    if (fs.existsSync(path.join(dir, '.claude', 'standard.json'))) return dir;
+    if (fs.existsSync(path.join(dir, '.claude', 'standard.json'))) {
+      return readStandard(dir) ? dir : null;
+    }
     const parent = path.dirname(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 
-/** `.claude/standard.json` del proyecto, o null si falta o no se lee. */
+/**
+ * `.claude/standard.json` del proyecto, o null si falta, no se lee o es de otro
+ * estándar (`estandar` distinto o ausente).
+ */
 export function readStandard(root) {
   try {
-    return JSON.parse(
+    const standard = JSON.parse(
       fs.readFileSync(path.join(root, '.claude', 'standard.json'), 'utf8'),
     );
+    return ESTANDAR && standard?.estandar === ESTANDAR ? standard : null;
   } catch {
     return null;
   }

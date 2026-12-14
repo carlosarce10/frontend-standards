@@ -1,4 +1,5 @@
 {
+  "estandar": "frontend-standards",
   "version": "0.1.0",
   "conjuntos": {
     "common": "Documentación, registros y pruebas. Va en todo proyecto.",

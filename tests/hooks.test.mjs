@@ -47,15 +47,24 @@ function write(rel, content) {
 
 const listFile = (id) => path.join(data, 'edited', `${id}.tsv`);
 
+// El standard.json de un proyecto que adoptó este estándar, con `extra` encima.
+const writeStandard = (extra = {}) =>
+  write(
+    '.claude/standard.json',
+    JSON.stringify({
+      estandar: 'frontend-standards',
+      version: '0.1.0',
+      reglas: ['ux'],
+      ...extra,
+    }),
+  );
+
 beforeEach(() => {
   const dir = fs.mkdtempSync(path.join(TMP, 'case-'));
   project = path.join(dir, 'project');
   data = path.join(dir, 'data');
   session += 1;
-  write(
-    '.claude/standard.json',
-    JSON.stringify({ version: '0.1.0', reglas: ['ux'] }),
-  );
+  writeStandard();
   write(
     'package.json',
     JSON.stringify({ scripts: { typecheck: 'node typecheck.mjs' } }),
@@ -189,24 +198,14 @@ test('verify: el typecheck corre sólo si se tocó TypeScript o Vue', () => {
 test('verify: el typecheck se apaga con comprobaciones, o si no hay script', () => {
   const id = `s${session}`;
   write('src/a.ts', 'TYPEERR');
-  write(
-    '.claude/standard.json',
-    JSON.stringify({
-      version: '0.1.0',
-      reglas: ['ux'],
-      comprobaciones: { typecheck: false },
-    }),
-  );
+  writeStandard({ comprobaciones: { typecheck: false } });
   hook('format.mjs', {
     session_id: id,
     tool_input: { file_path: path.join(project, 'src/a.ts') },
   });
   assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
 
-  write(
-    '.claude/standard.json',
-    JSON.stringify({ version: '0.1.0', reglas: ['ux'] }),
-  );
+  writeStandard();
   write('package.json', JSON.stringify({ scripts: {} }));
   hook('format.mjs', {
     session_id: id,
@@ -228,18 +227,59 @@ test('verify: sin configuración de ESLint o Stylelint no los corre', () => {
 });
 
 test('verify: con `lint: false` no corre ESLint ni Stylelint', () => {
-  write(
-    '.claude/standard.json',
-    JSON.stringify({
-      version: '0.1.0',
-      reglas: ['ux'],
-      comprobaciones: { lint: false },
-    }),
-  );
+  writeStandard({ comprobaciones: { lint: false } });
   const id = `s${session}`;
   hook('format.mjs', {
     session_id: id,
     tool_input: { file_path: write('src/a.ts', 'BADJS') },
   });
   assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
+});
+
+test('con el standard.json de otro estándar, los hooks no hacen nada', () => {
+  // Sin `estandar`, como en un repo que sigue otro estándar con el mismo archivo.
+  for (const standard of [
+    { version: '3.1.1', reglas: ['common'] },
+    { estandar: 'otro', version: '0.1.0', reglas: ['ux'] },
+  ]) {
+    write('.claude/standard.json', JSON.stringify(standard));
+    const id = `s${session}-${standard.estandar ?? 'sin-marca'}`;
+    const file = write('src/a.ts', 'BADJS');
+    const r = hook('format.mjs', {
+      session_id: id,
+      tool_input: { file_path: file },
+    });
+    assert.equal(r.status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'BADJS', 'sin formatear');
+    assert.ok(!fs.existsSync(listFile(id)), 'sin anotar');
+    assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
+  }
+});
+
+test('verify: no revisa un proyecto que dejó de ser de este estándar', () => {
+  const id = `s${session}`;
+  hook('format.mjs', {
+    session_id: id,
+    tool_input: { file_path: write('src/a.ts', 'BADJS') },
+  });
+  write(
+    '.claude/standard.json',
+    JSON.stringify({ version: '3.1.1', reglas: ['common'] }),
+  );
+  assert.equal(hook('verify.mjs', { session_id: id }).status, 0);
+});
+
+test('format: manda el standard.json más cercano, aunque un padre sea de este estándar', () => {
+  write(
+    'vendor/otro/.claude/standard.json',
+    JSON.stringify({ version: '3.1.1', reglas: ['common'] }),
+  );
+  const file = write('vendor/otro/src/a.ts', 'const a = 1;');
+  const r = hook('format.mjs', {
+    session_id: `s${session}`,
+    tool_input: { file_path: file },
+  });
+  assert.equal(r.status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'const a = 1;');
+  assert.ok(!fs.existsSync(listFile(`s${session}`)));
 });

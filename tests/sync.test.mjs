@@ -39,11 +39,15 @@ const standard = () =>
   JSON.parse(
     fs.readFileSync(path.join(proyecto, '.claude', 'standard.json'), 'utf8'),
   );
-function writeStandard(reglas, version = '0.0.0') {
+function writeStandard(
+  reglas,
+  version = '0.0.0',
+  estandar = 'frontend-standards',
+) {
   fs.mkdirSync(path.join(proyecto, '.claude'), { recursive: true });
   fs.writeFileSync(
     path.join(proyecto, '.claude', 'standard.json'),
-    JSON.stringify({ version, reglas }),
+    JSON.stringify({ estandar, version, reglas }),
   );
 }
 const count = (conjunto) =>
@@ -151,4 +155,18 @@ test('la CLI informa sin --aplicar y escribe con él', () => {
   assert.equal(run('--aplicar').status, 0);
   assert.ok(fs.existsSync(rule('e2e.md')));
   assert.equal(run('--opcion-rara').status, 1);
+});
+
+test('se niega con el standard.json de otro estándar', () => {
+  writeStandard(['common'], '3.1.1', null); // sin marca
+  assert.throws(
+    () => plan({ proyecto, base }),
+    (e) => e instanceof SyncError && /no dice de qué estándar/.test(e.message),
+  );
+  writeStandard(['common'], '3.1.1', 'otro');
+  assert.throws(
+    () => plan({ proyecto, base }),
+    (e) => e instanceof SyncError && /del estándar «otro»/.test(e.message),
+  );
+  assert.ok(!fs.existsSync(rules()), 'no escribió nada');
 });

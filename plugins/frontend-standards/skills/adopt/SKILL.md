@@ -82,7 +82,8 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
    Si informa choques, para y pregunta.
 10. **Línea base.** Corre los scripts de `proyecto.scripts` (lint, estilos y
-    tipos, con sus nombres reales) y copia los números a `docs/TECH-DEBT.md`.
+    tipos, con sus nombres reales) y copia los números a `docs/TECH-DEBT.md`,
+    con esos mismos nombres en «Cómo se mide».
     No arregles nada en este cambio: la adopción y los arreglos van en cambios
     separados.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de

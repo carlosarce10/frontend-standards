@@ -13,9 +13,10 @@ pidan. Las reglas son las del conjunto `ux` en `.claude/rules/` (cabecera
 
 1. **Ubica la pantalla:** su ruta, su página y los componentes que usa. Lee
    `PRODUCT.md` para los anchos, el objetivo táctil y la letra mínima.
-2. **Lo que verifican las herramientas:** `npm run lint`, `npm run lint:styles` y
-   `npm run typecheck` sobre lo tocado. Lo que ya pasa ahí no se vuelve a
-   revisar a mano.
+2. **Lo que verifican las herramientas:** los scripts de lint del código y de
+   los estilos y el de tipos del proyecto (`npm run lint`, `npm run lint:styles`
+   y `npm run typecheck`, o como se llamen ahí) sobre lo tocado. Lo que ya pasa
+   ahí no se vuelve a revisar a mano.
 3. **Mírala en un navegador** (Playwright o el navegador disponible), con
    capturas en tema claro y oscuro y al ancho más angosto y al más ancho de
    `PRODUCT.md`. Mira las capturas tú mismo antes de opinar.

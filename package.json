@@ -1,15 +1,15 @@
 {
-  "name": "estilo",
+  "name": "frontend-standards",
   "version": "0.1.0",
   "private": true,
-  "description": "Marketplace personal con el plugin estilo: rules, skills y hooks para crear UI/UX con un mismo método.",
+  "description": "Marketplace personal con el plugin frontend-standards: rules, skills, hooks y presets de lint para proyectos de frontend.",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "validate": "claude plugin validate . && claude plugin validate ./plugins/estilo"
+    "validate": "claude plugin validate . && claude plugin validate ./plugins/frontend-standards"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

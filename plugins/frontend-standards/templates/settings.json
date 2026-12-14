@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint*)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run test)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run verify)",
+      "Bash(npm run build*)",
+      "Bash(npx prettier --write *)",
+      "Bash(npx prettier --check *)",
+      "Bash(npx eslint *)",
+      "Bash(npx stylelint *)",
+      "Bash(npx vitest run *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "ask": ["Bash(git commit*)", "Bash(git push*)", "Bash(git merge*)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Bash(npm run format)",
+      "Bash(npx prettier --write .)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git push --force*)",
+      "Bash(npx playwright codegen*)",
+      "Bash(npx playwright show-report*)",
+      "Bash(rm -rf *)"
+    ]
+  },
+  "attribution": { "commit": "", "pr": "" },
+  "extraKnownMarketplaces": {
+    "frontend-standards": {
+      "source": {
+        "source": "github",
+        "repo": "{{usuario}}/frontend-standards"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "frontend-standards@frontend-standards": true
+  }
+}

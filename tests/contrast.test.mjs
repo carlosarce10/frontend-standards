@@ -9,11 +9,11 @@ import {
   contrast,
   parseColor,
   check,
-} from '../plugins/estilo/skills/skin/contrast.mjs';
+} from '../plugins/frontend-standards/skills/skin/contrast.mjs';
 
 const SCRIPT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../plugins/estilo/skills/skin/contrast.mjs',
+  '../plugins/frontend-standards/skills/skin/contrast.mjs',
 );
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 0.01, `${actual} ≠ ${expected}`);
@@ -62,7 +62,7 @@ test('check aplica el mínimo de cada par, 4.5 por defecto', () => {
 
 test('la CLI sale con 1 si un par no llega', () => {
   const file = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'estilo-contrast-')),
+    fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-standards-contrast-')),
     'pares.json',
   );
   fs.writeFileSync(

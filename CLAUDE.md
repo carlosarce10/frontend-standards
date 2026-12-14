@@ -1,15 +1,15 @@
-# estilo (el plugin)
+# frontend-standards (el plugin)
 
-Repo del marketplace `estilo` y de su único plugin, `estilo`: rules, skills,
-hooks, presets y plantillas para los proyectos personales de UI/UX. Este archivo
-es para trabajar en el plugin; lo que reciben los proyectos está en
-`plugins/estilo/`.
+Repo del marketplace `frontend-standards` y de su único plugin, del mismo
+nombre: rules, skills, hooks, presets y plantillas para los proyectos personales
+de frontend. Este archivo es para trabajar en el plugin; lo que reciben los
+proyectos está en `plugins/frontend-standards/`.
 
 ## Estructura
 
 ```
-.claude-plugin/marketplace.json   # el catálogo: un plugin, source ./plugins/estilo
-plugins/estilo/
+.claude-plugin/marketplace.json   # el catálogo: un plugin, source ./plugins/frontend-standards
+plugins/frontend-standards/
 ├── .claude-plugin/plugin.json    # nombre y versión del plugin
 ├── rules/base/<conjunto>/        # las rules de cada conjunto; standard.json (versión y conjuntos)
 ├── skills/<nombre>/SKILL.md      # una skill por carpeta, con sus scripts al lado
@@ -35,14 +35,14 @@ docs/                             # DECISIONS.md y CHANGELOG.md
   piel de un proyecto. Lo que cambia de un proyecto a otro se lee de
   `PRODUCT.md` o de `DESIGN.md`.
 - **Toda rule lleva `paths`** y la cabecera de su conjunto
-  (`# conjunto: <c> · viene de estilo (rules/base); se cambia allí, no aquí`), y
-  mide 60 líneas o menos. Se copian planas a `.claude/rules/`, así que ningún
+  (`# conjunto: <c> · viene de frontend-standards (rules/base); se cambia allí,
+no aquí`), y mide 60 líneas o menos. Se copian planas a `.claude/rules/`, así que ningún
   nombre se repite entre conjuntos. Una regla que una herramienta puede
   verificar va al preset de lint, y la rule sólo la nombra.
 - **Un procedimiento con pasos es una skill**, no una rule. Una skill referencia
   sus archivos con `${CLAUDE_PLUGIN_ROOT}` o `${CLAUDE_SKILL_DIR}`.
 - **Versión:** cualquier cambio que deba llegar a los proyectos sube la
-  `version` en `plugins/estilo/.claude-plugin/plugin.json` y en
+  `version` en `plugins/frontend-standards/.claude-plugin/plugin.json` y en
   `rules/base/standard.json` a la vez (la prueba lo exige), con su entrada en
   `docs/CHANGELOG.md`.
 - **Decisiones:** una decisión de diseño del plugin va a `docs/DECISIONS.md`

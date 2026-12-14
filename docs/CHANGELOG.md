@@ -2,6 +2,12 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## Sin publicar · 0.2.0
+
+- El plugin pasa a llamarse `frontend-standards` (E-14): skills
+  `/frontend-standards:<skill>`, cabecera de rules `viene de frontend-standards`
+  e instalación con `frontend-standards@frontend-standards`.
+
 ## 2026-12-10 · 0.1.0 · Primera versión
 
 - El estándar `.claude/` para proyectos personales: plantillas de `CLAUDE.md`,

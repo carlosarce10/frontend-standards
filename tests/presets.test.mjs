@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PRESETS = path.join(ROOT, 'plugins', 'estilo', 'presets');
+const PRESETS = path.join(ROOT, 'plugins', 'frontend-standards', 'presets');
 // Dentro del repo, para que los imports del preset encuentren node_modules.
 const WORK = path.join(ROOT, 'tests', '.tmp', `presets-${process.pid}`);
 const installed = fs.existsSync(path.join(ROOT, 'node_modules', 'eslint'));

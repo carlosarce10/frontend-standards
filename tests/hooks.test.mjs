@@ -9,8 +9,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HOOKS = path.join(ROOT, 'plugins', 'estilo', 'hooks');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'estilo-hooks-'));
+const HOOKS = path.join(ROOT, 'plugins', 'frontend-standards', 'hooks');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-standards-hooks-'));
 
 let project;
 let data;

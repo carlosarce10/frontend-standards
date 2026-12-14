@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PLUGIN = path.join(ROOT, 'plugins', 'estilo');
+const PLUGIN = path.join(ROOT, 'plugins', 'frontend-standards');
 const BASE = path.join(PLUGIN, 'rules', 'base');
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const json = (...p) => JSON.parse(read(...p));
@@ -55,7 +55,7 @@ test('toda rule tiene paths, cabecera de su conjunto y 60 líneas o menos', () =
       assert.match(
         fm,
         new RegExp(
-          `^# conjunto: ${set} · viene de estilo \\(rules/base\\); se cambia allí, no aquí$`,
+          `^# conjunto: ${set} · viene de frontend-standards \\(rules/base\\); se cambia allí, no aquí$`,
           'm',
         ),
         `${name}: sin cabecera del conjunto`,
@@ -82,7 +82,7 @@ test('la versión es la misma en plugin.json y en standard.json', () => {
 
 test('el marketplace apunta al plugin', () => {
   const market = json(ROOT, '.claude-plugin', 'marketplace.json');
-  const entry = market.plugins.find((p) => p.name === 'estilo');
+  const entry = market.plugins.find((p) => p.name === 'frontend-standards');
   assert.ok(entry);
   assert.ok(
     fs.existsSync(

@@ -1,14 +1,14 @@
 {
-  "name": "estilo",
+  "name": "frontend-standards",
   "description": "Plugins personales de Carlos Arce.",
   "owner": {
     "name": "Carlos Arce"
   },
   "plugins": [
     {
-      "name": "estilo",
-      "source": "./plugins/estilo",
-      "description": "Método y estilo de UI/UX: rules, skills y hooks para proyectos personales.",
+      "name": "frontend-standards",
+      "source": "./plugins/frontend-standards",
+      "description": "Estándares de frontend para proyectos personales: rules, skills, hooks y presets de lint.",
       "category": "development"
     }
   ]

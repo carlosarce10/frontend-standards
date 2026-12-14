@@ -10,19 +10,25 @@ import {
   apply,
   conjuntoDe,
   SyncError,
-} from '../plugins/estilo/skills/sync-rules/sync.mjs';
+} from '../plugins/frontend-standards/skills/sync-rules/sync.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REAL_BASE = path.join(ROOT, 'plugins', 'estilo', 'rules', 'base');
+const REAL_BASE = path.join(
+  ROOT,
+  'plugins',
+  'frontend-standards',
+  'rules',
+  'base',
+);
 const SCRIPT = path.join(
   ROOT,
   'plugins',
-  'estilo',
+  'frontend-standards',
   'skills',
   'sync-rules',
   'sync.mjs',
 );
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'estilo-sync-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-standards-sync-'));
 
 let proyecto;
 let base;

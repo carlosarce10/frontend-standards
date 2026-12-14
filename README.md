@@ -1,7 +1,7 @@
-# estilo
+# frontend-standards
 
-Mi método y mi estilo de UI/UX, empaquetados como plugin de Claude Code para
-usarlos en cualquier proyecto personal. El plugin trae el estándar `.claude/`,
+Mi método de frontend (UI/UX, estructura del código y lint), empaquetado como
+plugin de Claude Code para usarlo en cualquier proyecto personal. El plugin trae el estándar `.claude/`,
 las reglas, las skills que las aplican y unos hooks que las hacen cumplir. Cada
 proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
@@ -35,7 +35,7 @@ Cada rule declara en su cabecera de dónde viene:
 
 ```markdown
 ---
-# conjunto: ux · viene de estilo (rules/base); se cambia allí, no aquí
+# conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
   - '**/*.{vue,tsx,jsx,svelte}'
 ---
@@ -50,15 +50,15 @@ nunca las toca.
 Desde este repo en disco (los cambios se ven sin reinstalar):
 
 ```bash
-claude plugin marketplace add "/Volumes/Kingston 1TB/Proyectos/estilo"
-claude plugin install estilo@estilo
+claude plugin marketplace add "/Volumes/Kingston 1TB/Proyectos/frontend-standards"
+claude plugin install frontend-standards@frontend-standards
 ```
 
 Cuando esté en GitHub:
 
 ```bash
-claude plugin marketplace add <usuario>/estilo
-claude plugin install estilo@estilo
+claude plugin marketplace add <usuario>/frontend-standards
+claude plugin install frontend-standards@frontend-standards
 ```
 
 Con la instalación desde GitHub, un proyecto sólo recibe cambios cuando sube el
@@ -72,16 +72,16 @@ configurado, se salta.
 
 ## Usarlo en un proyecto
 
-1. En la raíz del proyecto, `/estilo:adopt`. Crea el estándar `.claude/`,
+1. En la raíz del proyecto, `/frontend-standards:adopt`. Crea el estándar `.claude/`,
    propone cambios al `CLAUDE.md` si ya existe, monta los registros de `docs/` y
    el lint, trae las rules y mide la deuda de partida.
-2. `/estilo:product`: quién usa la app, dónde y con qué, y las restricciones
+2. `/frontend-standards:product`: quién usa la app, dónde y con qué, y las restricciones
    que salen de ahí.
-3. `/estilo:skin`: colores por rol en los dos temas, tipografía, radios y
+3. `/frontend-standards:skin`: colores por rol en los dos temas, tipografía, radios y
    contraste comprobado.
 4. En el día a día, las rules se cargan solas al tocar archivos, `card-levels` y
    `review-screen` se usan al diseñar y al revisar, y `ship` cierra cada cambio.
-5. Cuando el plugin cambie, `/estilo:sync-rules` en cada proyecto.
+5. Cuando el plugin cambie, `/frontend-standards:sync-rules` en cada proyecto.
 
 ## Cómo está hecho
 

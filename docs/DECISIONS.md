@@ -11,14 +11,14 @@ esperan confirmación.
   y `.claude/` con `settings.json`, `standard.json` (`version` y `reglas`) y
   `rules/`. `sync-rules` copia planas a `.claude/rules/` las rules de los
   conjuntos de `reglas`; cada una dice en su cabecera de qué conjunto es
-  (`# conjunto: ux · viene de estilo (rules/base); se cambia allí, no aquí`).
+  (`# conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí`).
   Las propias del proyecto llevan `# conjunto: project` y no se tocan: si se
   llaman igual que una de la base, es un choque y se avisa. Las sobrantes se
   listan y sólo se borran si se pide.
 - **Por qué:** es el estándar que ya sigo, y deja todas las rules de un proyecto
   en un solo sitio, sin importar de dónde vienen. Un plugin no puede cargar
   rules por sí mismo, así que se copian.
-- **Descartado:** una subcarpeta `.claude/rules/estilo/` con un manifiesto de
+- **Descartado:** una subcarpeta `.claude/rules/frontend-standards/` con un manifiesto de
   hashes (separa mejor lo del plugin, pero se aparta del estándar); enlaces
   simbólicos (fuera del repo piden aprobación y pierden `paths`);
   `~/.claude/rules/` (alcanzaría también repos que no son míos); un `CLAUDE.md`
@@ -137,3 +137,19 @@ esperan confirmación.
 - **Por qué:** un proyecto en JavaScript no carga las reglas de TypeScript, uno
   sin E2E no carga las de Playwright, y uno con Vue sin Vuetify no carga las de
   Vuetify.
+
+## E-14 · El plugin se llama `frontend-standards`
+
+- **Fecha:** 2026-12-14
+- **Decisión:** el marketplace, el plugin y el repo se llaman
+  `frontend-standards`. Se instala con `frontend-standards@frontend-standards`,
+  las skills se llaman `/frontend-standards:<skill>` y la cabecera de las rules
+  dice `viene de frontend-standards (rules/base)`.
+- **Por qué:** «estilo» describía sólo la parte visual, y el plugin ya cubre
+  estructura del código, imports, lint y más de un framework. El nombre tiene
+  que servir en cualquier proyecto que lo traiga desde el repo.
+- **Descartado:** nombres de marca propia (no dicen qué trae) y uno por
+  framework (E-13 y la frontera de stacks lo resuelven dentro de un solo
+  plugin).
+- **Consecuencia:** se parece al plugin de trabajo `frontend-skills`. Los dos
+  conviven porque cada uno se instala por proyecto.

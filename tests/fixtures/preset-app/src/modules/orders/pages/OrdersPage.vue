@@ -46,6 +46,17 @@ void load();
   color: rgb(var(--v-theme-on-surface));
 }
 
+.orders {
+  &__list {
+    display: grid;
+  }
+}
+
+// El prefijo sólo para ajustar un bloque de la hoja global.
+.c-card__title {
+  font-size: var(--font-size-xl);
+}
+
 .orders__item--active {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);

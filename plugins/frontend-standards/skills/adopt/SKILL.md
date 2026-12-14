@@ -72,8 +72,14 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      una; no la reemplaces. Si `copia` está vacío, el stack aún no trae preset:
      se queda la del proyecto.
    - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`:
-     `CONFIG.vue` y `CONFIG.themeTriplets` como los da `stylelint` en la salida
-     de `detect.mjs`, y las hojas de tokens y de familias en sus rutas reales.
+     `CONFIG.vue`, `CONFIG.themeTriplets` y `CONFIG.vendorClasses` como los da
+     `stylelint` en la salida de `detect.mjs`, más los prefijos de otra
+     librería que la hoja global ajuste; `CONFIG.mobileFirst` si `PRODUCT.md`
+     dice «Teléfono primero»; y la hoja global, las de tokens, familias, `tools`
+     y `utilities` en sus rutas reales. Las clases sin prefijo de la hoja global
+     y los anchos escritos en un `@media` son deuda de la línea base, no se
+     arreglan en la adopción. El preset pide stylelint-config-standard-scss 17
+     o posterior; con una anterior, propón subirla.
    - Une los scripts de `paquete.scripts` sin pisar los que existen ni repetir
      uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`). Su
      bloque de `lint-staged` sólo si el proyecto no tiene gestor de hooks de git

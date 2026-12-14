@@ -32,11 +32,14 @@ export function stacks(plugin = PLUGIN) {
     .sort((a, b) => a.stack.localeCompare(b.stack));
 }
 
-// Un valor de stack.json que depende de una dependencia: `{ "si": "vuetify" }`.
-const resolve = (value, deps) =>
-  value && typeof value === 'object' && 'si' in value
-    ? deps.has(value.si)
-    : value;
+// Un valor de stack.json que depende de una dependencia: `{ "si": "vuetify" }`
+// es true o false; con `valor`, es ese valor o, sin la dependencia, una lista
+// vacía.
+const resolve = (value, deps) => {
+  if (!value || typeof value !== 'object' || !('si' in value)) return value;
+  if (!('valor' in value)) return deps.has(value.si);
+  return deps.has(value.si) ? value.valor : [];
+};
 
 const CONFIGS = {
   eslint: /^eslint\.config\.[cm]?[jt]s$/,
@@ -87,6 +90,8 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
   const stack = candidatos.length === 1 ? candidatos[0] : null;
 
   const conjuntos = ['common', 'ux'];
+  // BEMIT pide parciales y mixins: sólo con Sass.
+  if (deps.has('sass') || deps.has('sass-embedded')) conjuntos.push('bemit');
   if (deps.has('typescript')) conjuntos.push('typescript');
   if (deps.has('@playwright/test')) conjuntos.push('playwright');
   for (const { conjunto, si } of stack?.conjuntos ?? []) {
@@ -122,7 +127,7 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
             resolve(v, deps),
           ]),
         )
-      : { vue: false, themeTriplets: false },
+      : { vue: false, themeTriplets: false, vendorClasses: [] },
     paquete: stack
       ? {
           lint: stack.lint,

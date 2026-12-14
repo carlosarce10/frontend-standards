@@ -223,3 +223,40 @@ install` instala para el usuario si no se le da `--scope`.
   TypeScript, y en Vue ya está ESLint); subir el `timeout` del Stop, que sólo
   alarga la espera de cada respuesta.
 - **Amplía E-11.**
+
+## E-18 · BEMIT: ITCSS en la hoja global y BEM con el prefijo de su capa
+
+- **Fecha:** 2026-12-14
+- **Decisión:** la hoja global se ordena en las capas de ITCSS (`settings`,
+  `tools`, `generic`, `elements`, `objects`, `components`, `utilities`), un
+  parcial por bloque registrado en `main.scss`. Toda clase que define lleva el
+  prefijo de su capa: `o-` y `l-` en `objects`, `c-` en `components` y `u-` en
+  `utilities`; el estado sale primero de ARIA o del atributo nativo, y si no,
+  de `is-`/`has-`. Los estilos con ámbito de un componente usan BEM sin
+  prefijo. `@layer` sólo si nada queda fuera de capa (Vuetify 3 trae
+  `$layers: false`).
+- **Por qué:** los tres proyectos de referencia aplicaban BEMIT de tres formas.
+  El prefijo dice la capa de una clase global con sólo leerla, y en un
+  componente con ámbito no aporta nada. `l-` va con `o-` siguiendo el orden de
+  ITCSS: el marco de la página es maquetación, no un componente.
+- **Descartado:** prefijo también en los estilos con ámbito (renombrar cada
+  componente para nada); utilidades sin prefijo (chocan con las de la
+  librería); `@layer` siempre, que con una librería sin capas pierde contra
+  todo su CSS.
+- **Consecuencia:** Stylelint 18 dejó de resolver el anidado en
+  `selector-class-pattern` (acepta `resolveNestedSelectors` y no hace nada); el
+  preset usa la regla de stylelint-scss, que sí lo hace.
+
+## E-19 · Anchos sólo en los mixins y teléfono primero por proyecto
+
+- **Fecha:** 2026-12-14
+- **Decisión:** un `@media` por ancho o alto sólo se escribe dentro de un mixin
+  de `tools`, con los puntos de quiebre en un mapa de `settings`, en `em`. Las
+  consultas que no son de tamaño se escriben directas. Teléfono primero es una
+  opción del proyecto («Diseño base» en `PRODUCT.md`, `CONFIG.mobileFirst`):
+  con ella, los mixins sólo suman con `min-width`.
+- **Por qué:** un número suelto en un componente es un punto de quiebre que
+  nadie más conoce. Y no todos los proyectos son de teléfono: dos de los tres
+  de referencia son de escritorio primero.
+- **Descartado:** teléfono primero para todos; prohibir `max-width` sin mirar
+  el proyecto.

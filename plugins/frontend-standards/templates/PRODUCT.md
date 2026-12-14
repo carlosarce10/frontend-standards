@@ -24,17 +24,18 @@
 
 Las rules de `frontend-standards` leen estos valores. Cámbialos aquí, no en el código.
 
-| Restricción          | Valor               | Por qué                                    |
-| -------------------- | ------------------- | ------------------------------------------ |
-| Cuerpo de texto      | 16 px               | {{…}}                                      |
-| Letra mínima         | 12 px               | {{…}}                                      |
-| Objetivo táctil      | 44 px               | {{48 px si se usa de pie o con prisa}}     |
-| Anchos               | 360–1920 px         | {{el más angosto en que se usa}}           |
-| Temas                | Claro y oscuro      |                                            |
-| Encabezado de página | Admite acciones     | {{«Sólo texto» para pantallas tranquilas}} |
-| Zona horaria         | America/Mexico_City |                                            |
-| Idioma y tono        | Español, de tú      |                                            |
-| Movimiento           | Normal              | {{«Mínimo» si distrae en el uso real}}     |
+| Restricción          | Valor               | Por qué                                                    |
+| -------------------- | ------------------- | ---------------------------------------------------------- |
+| Cuerpo de texto      | 16 px               | {{…}}                                                      |
+| Letra mínima         | 12 px               | {{…}}                                                      |
+| Objetivo táctil      | 44 px               | {{48 px si se usa de pie o con prisa}}                     |
+| Anchos               | 360–1920 px         | {{el más angosto en que se usa}}                           |
+| Diseño base          | Escritorio primero  | {{«Teléfono primero» si se usa sobre todo en el teléfono}} |
+| Temas                | Claro y oscuro      |                                                            |
+| Encabezado de página | Admite acciones     | {{«Sólo texto» para pantallas tranquilas}}                 |
+| Zona horaria         | America/Mexico_City |                                                            |
+| Idioma y tono        | Español, de tú      |                                                            |
+| Movimiento           | Normal              | {{«Mínimo» si distrae en el uso real}}                     |
 
 ## Lo que no es
 

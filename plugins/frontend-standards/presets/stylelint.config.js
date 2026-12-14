@@ -5,12 +5,19 @@
 // errores; la salida es un `stylelint-disable-next-line <regla> -- <motivo>` que
 // queda a la vista.
 //
-// Dependencias: stylelint stylelint-config-standard-scss; con CONFIG.vue,
-// además stylelint-config-recommended-vue postcss-html
+// Dependencias: stylelint stylelint-config-standard-scss (17 o posterior: trae
+// stylelint-scss 7, con scss/selector-class-pattern); con CONFIG.vue, además
+// stylelint-config-recommended-vue postcss-html
 
 const CONFIG = {
+  // La hoja global (ITCSS): toda clase que define lleva el prefijo de su capa.
+  globalSheets: ['src/assets/styles/**/*.scss'],
   // Hojas que definen los tokens: ahí sí van valores literales.
   tokenSheets: ['src/assets/styles/settings/**/*.scss'],
+  // Los mixins: el único sitio con anchos y altos en un @media.
+  toolsSheets: ['src/assets/styles/tools/**/*.scss'],
+  // Las utilidades: el único sitio donde vale !important.
+  utilitySheets: ['src/assets/styles/utilities/**/*.scss'],
   // La única hoja que declara las familias tipográficas.
   typographySheets: ['src/assets/styles/elements/_typography.scss'],
   // Prefijos de los tokens que piden las reglas.
@@ -24,11 +31,29 @@ const CONFIG = {
   // Vuetify: sólo funcionan en rgb()/rgba() con comas y el alfa en número. Sin
   // ellos, vale la notación moderna de stylelint-config-standard.
   themeTriplets: true,
+  // Prefijos de las clases de la librería de componentes que la hoja global
+  // puede ajustar (`v-` en Vuetify). Vacío si no hay librería.
+  vendorClasses: ['v-'],
+  // PRODUCT.md dice «Teléfono primero»: los mixins sólo suman con min-width.
+  mobileFirst: false,
 };
 
 // BEM: bloque, bloque__elemento, bloque--modificador.
-const BEM =
-  /^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z0-9]+(-[a-z0-9]+)*)?(--[a-z0-9]+(-[a-z0-9]+)*)?$/;
+const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const BEM = new RegExp(
+  `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:__${NAME})?(?:--${NAME})?$`,
+);
+// En la hoja global, con el prefijo de su capa: o- objeto, l- marco de la app o
+// de la página, c- componente, u- utilidad, is-/has- estado.
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const VENDOR = CONFIG.vendorClasses.length
+  ? `|(?:${CONFIG.vendorClasses.map(escape).join('|')})[\\w-]+`
+  : '';
+const PREFIXED = new RegExp(
+  `^(?:[ocl]-${NAME}(?:__${NAME})?(?:--${NAME})?|u-${NAME}|(?:is|has)-${NAME}${VENDOR})$`,
+);
+// Anchos y altos en un @media: fuera de los mixins de tools/, ninguno.
+const SIZE_FEATURES = /^(?:min-|max-)?(?:width|height)$/;
 const token = (prefix) => new RegExp(`^var\\(${prefix}`);
 
 export default {
@@ -78,11 +103,30 @@ export default {
       },
     ],
 
-    // ── Nombres ───────────────────────────────────────────────────────────
-    'selector-class-pattern': [
+    // ── Nombres y especificidad (bem.md) ──────────────────────────────────
+    // La regla del núcleo ya no resuelve el anidado (`&__elemento`); la de
+    // stylelint-scss sí. Fuera de la hoja global (estilos de un componente),
+    // BEM con o sin prefijo.
+    'selector-class-pattern': null,
+    'scss/selector-class-pattern': [
       BEM,
       {
-        message: 'Clases en kebab-case con BEM: bloque__elemento--modificador.',
+        resolveNestedSelectors: true,
+        message:
+          'Clase fuera de BEM en kebab-case: bloque__elemento--modificador, y un elemento no tiene elementos.',
+      },
+    ],
+    'selector-max-id': 0,
+    'declaration-no-important': true,
+
+    // ── Puntos de quiebre (responsive.md) ─────────────────────────────────
+    // Fuera de tools/ no hay anchos que escribir: la notación sólo cuenta allí.
+    'media-feature-range-notation': null,
+    'media-feature-name-disallowed-list': [
+      [SIZE_FEATURES],
+      {
+        message:
+          'Un punto de quiebre va con un mixin de tools (`@include from(md)`), no con un ancho en el @media.',
       },
     ],
     // :global() es de <style scoped> y de CSS Modules; :deep() y :slotted(),
@@ -129,6 +173,40 @@ export default {
     {
       files: CONFIG.typographySheets,
       rules: { 'property-disallowed-list': null },
+    },
+    {
+      files: CONFIG.globalSheets,
+      rules: {
+        'scss/selector-class-pattern': [
+          PREFIXED,
+          {
+            resolveNestedSelectors: true,
+            message:
+              'En la hoja global, toda clase lleva el prefijo de su capa (o-, l-, c-, u-) o es de estado (is-, has-), en BEM y sin elementos de elementos.',
+          },
+        ],
+      },
+    },
+    {
+      files: CONFIG.utilitySheets,
+      rules: { 'declaration-no-important': null },
+    },
+    {
+      files: CONFIG.toolsSheets,
+      rules: {
+        // Con min-/max- y no con rangos (`width <= 600px`), para que mobileFirst
+        // pueda distinguir uno de otro.
+        'media-feature-range-notation': 'prefix',
+        'media-feature-name-disallowed-list': CONFIG.mobileFirst
+          ? [
+              ['max-width', 'max-height', 'width', 'height'],
+              {
+                message:
+                  'Teléfono primero: los mixins suman desde un ancho con (min-width: …).',
+              },
+            ]
+          : null,
+      },
     },
   ],
 };

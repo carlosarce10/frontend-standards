@@ -5,7 +5,7 @@
   "conjuntos": [],
   "lint": "oxlint",
   "copia": [],
-  "stylelint": { "vue": false, "themeTriplets": false },
+  "stylelint": { "vue": false, "themeTriplets": false, "vendorClasses": [] },
   "scripts": "package-scripts.json",
   "claude": "CLAUDE.stack.md",
   "permisos": ["Bash(npx oxlint*)", "Bash(npx tsc *)"],

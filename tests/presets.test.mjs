@@ -18,11 +18,29 @@ const installed = fs.existsSync(path.join(ROOT, 'node_modules', 'eslint'));
 
 let eslintByFile;
 let stylelintByFile;
-// El mismo preset de Stylelint con CONFIG de un proyecto sin Vue ni tripletes.
+// El mismo preset de Stylelint con el CONFIG de un proyecto sin Vue, sin
+// tripletes, sin librería de componentes y con el teléfono primero.
+const PLAIN = {
+  vue: false,
+  themeTriplets: false,
+  vendorClasses: [],
+  mobileFirst: true,
+};
 let plainConfig;
 let plainByFile;
 
 const byFile = (entries) => new Map(entries);
+const STYLES = 'src/assets/styles';
+
+// Cambia valores de una línea del bloque CONFIG, cada uno una sola vez.
+function setConfig(text, values) {
+  for (const [key, value] of Object.entries(values)) {
+    const line = new RegExp(`\\n  ${key}: [^\\n]*,\\n`, 'g');
+    assert.equal(text.match(line)?.length, 1, `CONFIG.${key}`);
+    text = text.replace(line, `\n  ${key}: ${JSON.stringify(value)},\n`);
+  }
+  return text;
+}
 const rulesOf = (map, rel) => new Set(map.get(rel) ?? []);
 
 before(async () => {
@@ -67,14 +85,11 @@ before(async () => {
     path.join(WORK, 'stylelint.config.js'),
   );
 
-  let plain = fs.readFileSync(PRESETS['stylelint.config.js'], 'utf8');
-  for (const key of ['vue', 'themeTriplets']) {
-    const on = `\n  ${key}: true,\n`;
-    assert.equal(plain.split(on).length, 2, `CONFIG.${key} no está en true`);
-    plain = plain.replace(on, `\n  ${key}: false,\n`);
-  }
   const plainFile = path.join(WORK, 'stylelint.plain.config.js');
-  fs.writeFileSync(plainFile, plain);
+  fs.writeFileSync(
+    plainFile,
+    setConfig(fs.readFileSync(PRESETS['stylelint.config.js'], 'utf8'), PLAIN),
+  );
   plainConfig = (await import(plainFile)).default;
   plainByFile = await lintStyles('src/**/*.scss', plainFile);
 });
@@ -167,10 +182,15 @@ test(
   () => {
     for (const rel of [
       'src/modules/orders/pages/OrdersPage.vue',
-      'src/assets/styles/components/_c-card.scss',
-      'src/assets/styles/settings/_tokens.scss',
-      'src/assets/styles/elements/_typography.scss',
       'src/modules/orders/components/LongStyle.vue',
+      `${STYLES}/settings/_tokens.scss`,
+      `${STYLES}/settings/_breakpoints.scss`,
+      `${STYLES}/tools/_media.scss`,
+      `${STYLES}/elements/_typography.scss`,
+      `${STYLES}/objects/_layout.scss`,
+      `${STYLES}/components/_card.scss`,
+      `${STYLES}/components/_vendor.scss`,
+      `${STYLES}/utilities/_visibility.scss`,
     ]) {
       assert.deepEqual(stylelintByFile.get(rel), [], rel);
     }
@@ -188,7 +208,7 @@ test('Stylelint: color, tipografía, sombra, radio y BEM', needsDeps, () => {
     'property-disallowed-list',
     'declaration-property-value-allowed-list',
     'declaration-property-value-disallowed-list',
-    'selector-class-pattern',
+    'scss/selector-class-pattern',
   ]) {
     assert.ok(found.has(rule), `falta ${rule}`);
   }
@@ -202,8 +222,8 @@ test(
   'Stylelint: la notación de color sigue a CONFIG.themeTriplets',
   needsDeps,
   () => {
-    const modern = 'src/assets/styles/components/_c-badge.scss';
-    const legacy = 'src/assets/styles/components/_c-card.scss';
+    const modern = `${STYLES}/components/_badge.scss`;
+    const legacy = `${STYLES}/components/_card.scss`;
     assert.ok(
       rulesOf(stylelintByFile, modern).has('alpha-value-notation'),
       'con tripletes, el alfa en porcentaje no vale',
@@ -214,7 +234,7 @@ test(
       'sin tripletes, rgba() no vale',
     );
     assert.deepEqual(
-      plainByFile.get('src/assets/styles/elements/_typography.scss'),
+      plainByFile.get(`${STYLES}/elements/_typography.scss`),
       [],
     );
   },
@@ -230,3 +250,80 @@ test('Stylelint: sin CONFIG.vue no pide nada de Vue', needsDeps, () => {
       .ignorePseudoClasses;
   assert.deepEqual(ignored, ['global']);
 });
+
+test('Stylelint: la hoja global pide el prefijo de su capa', needsDeps, () => {
+  const messages = stylelintByFile.get(`${STYLES}/components/_bad-names.scss`);
+  assert.equal(
+    messages.filter((r) => r === 'scss/selector-class-pattern').length,
+    3,
+    'sin prefijo, un elemento con elementos y lo mismo anidado',
+  );
+  for (const rule of [
+    'selector-max-id',
+    'declaration-no-important',
+    'media-feature-name-disallowed-list',
+  ]) {
+    assert.ok(messages.includes(rule), `falta ${rule}`);
+  }
+});
+
+test(
+  'Stylelint: en un componente, BEM sin prefijo, pero sin !important ni anchos',
+  needsDeps,
+  () => {
+    const found = rulesOf(
+      stylelintByFile,
+      'src/modules/orders/components/BadLayout.vue',
+    );
+    assert.ok(
+      !found.has('scss/selector-class-pattern'),
+      'el bloque sin prefijo vale',
+    );
+    assert.ok(found.has('declaration-no-important'));
+    assert.ok(found.has('media-feature-name-disallowed-list'));
+  },
+);
+
+test(
+  'Stylelint: los mixins de tools escriben min-/max-, y mobileFirst sólo min-',
+  needsDeps,
+  () => {
+    assert.deepEqual(
+      stylelintByFile.get(`${STYLES}/tools/_bad-media.scss`),
+      ['media-feature-range-notation'],
+      'un rango no vale',
+    );
+    assert.deepEqual(
+      plainByFile.get(`${STYLES}/tools/_media.scss`),
+      ['media-feature-name-disallowed-list'],
+      'con mobileFirst, until (max-width) no vale',
+    );
+    assert.ok(
+      rulesOf(plainByFile, `${STYLES}/tools/_bad-media.scss`).has(
+        'media-feature-name-disallowed-list',
+      ),
+      'con mobileFirst, el rango (width <= …) tampoco',
+    );
+  },
+);
+
+test(
+  'Stylelint: las clases de la librería, sólo con CONFIG.vendorClasses',
+  needsDeps,
+  () => {
+    assert.deepEqual(plainByFile.get(`${STYLES}/components/_vendor.scss`), [
+      'scss/selector-class-pattern',
+    ]);
+  },
+);
+
+test(
+  'Stylelint: en un componente, el anidado también se revisa',
+  needsDeps,
+  () => {
+    assert.deepEqual(
+      stylelintByFile.get('src/modules/orders/components/BadNested.vue'),
+      ['scss/selector-class-pattern'],
+    );
+  },
+);

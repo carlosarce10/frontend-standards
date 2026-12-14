@@ -8,7 +8,11 @@
   ],
   "lint": "eslint",
   "copia": [{ "de": "eslint.config.js", "a": "eslint.config.js" }],
-  "stylelint": { "vue": true, "themeTriplets": { "si": "vuetify" } },
+  "stylelint": {
+    "vue": true,
+    "themeTriplets": { "si": "vuetify" },
+    "vendorClasses": { "si": "vuetify", "valor": ["v-"] }
+  },
   "scripts": "package-scripts.json",
   "claude": "CLAUDE.stack.md",
   "permisos": ["Bash(npx eslint *)", "Bash(npx vue-tsc *)"],

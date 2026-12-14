@@ -35,6 +35,23 @@ Una entrada por versión del plugin, la más reciente arriba.
   comparten un plazo que cabe en el `timeout` del hook: lo que no cabe no
   bloquea y se avisa (E-17). `"comprobaciones": { "formato": false }` apaga
   Prettier al editar, para proyectos con su propio formateo.
+- Conjunto `bemit` (E-18, E-19), que `detect.mjs` añade a todo proyecto con
+  Sass: `itcss.md` (capas de la hoja global, un parcial por bloque, `@layer` y
+  todo valor visual como token, también el espacio), `bem.md` (prefijos `o-`,
+  `l-`, `c-` y `u-` en la hoja global, el estado primero por ARIA,
+  especificidad y clases de la librería) y `responsive.md` (puntos de quiebre
+  en un mapa, anchos sólo en los mixins de `tools` y teléfono primero según
+  `PRODUCT.md`). 25 rules en siete conjuntos.
+- El preset de Stylelint lo hace cumplir: el prefijo de capa en
+  `CONFIG.globalSheets`, BEM con o sin prefijo en el resto, sin `#id`, sin
+  `!important` fuera de `CONFIG.utilitySheets`, sin anchos en un `@media` fuera
+  de `CONFIG.toolsSheets`, las clases de la librería por
+  `CONFIG.vendorClasses` y teléfono primero con `CONFIG.mobileFirst`. Los
+  nombres se revisan con `scss/selector-class-pattern`, que resuelve el
+  anidado (`&__elemento`): en Stylelint 18, la regla del núcleo ya no lo hace.
+- `PRODUCT.md` gana «Diseño base» (escritorio o teléfono primero); `vuetify.md`
+  explica `$layers` y sus clases `v-`, y `vue/components.md`, qué lleva prefijo
+  en un `<style scoped>`.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

@@ -35,7 +35,7 @@ src/
 ├── plugins/       # vuetify.ts (tema y defaults: el único archivo con color) y http.ts
 ├── router/        # todas las rutas, con meta.title
 ├── layouts/       # el marco de la app
-└── assets/styles/ # hoja global: settings/ (tokens), elements/ (familias), components/ (BEM)
+└── assets/styles/ # hoja global en capas de ITCSS (settings/ … utilities/), con main.scss
 tests/             # unit/ (Vitest) y e2e/ (Playwright)
 docs/              # registros y guías (índice: docs/README.md)
 ```
@@ -44,16 +44,16 @@ Alias: `@/` → `src/`, el único.
 
 ### Dónde va cada pieza
 
-| Pieza nueva                       | Va en                                        | Regla                              |
-| --------------------------------- | -------------------------------------------- | ---------------------------------- |
-| Pantalla de un módulo             | `src/modules/<módulo>/pages/`                | Abre con `PageHeader`              |
-| Componente de un solo módulo      | `src/modules/<módulo>/components/`           |                                    |
-| Componente que usan dos módulos   | `src/shared/components/`                     | Nunca se importa de otro módulo    |
-| Llamadas a la API                 | `src/modules/<módulo>/services/`             | Sólo con `http`; tipos en `types/` |
-| Lo que se pide con caché          | `src/modules/<módulo>/queries/`              | Pinia Colada sobre el servicio     |
-| Estado de toda la app             | `src/core/stores/`                           |                                    |
-| Formato de fecha, moneda y número | `src/core/utils/format.ts`                   | Uno solo para todo el proyecto     |
-| Estilo global                     | `src/assets/styles/components/_<pieza>.scss` | Clases BEM                         |
+| Pieza nueva                       | Va en                                         | Regla                                          |
+| --------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| Pantalla de un módulo             | `src/modules/<módulo>/pages/`                 | Abre con `PageHeader`                          |
+| Componente de un solo módulo      | `src/modules/<módulo>/components/`            |                                                |
+| Componente que usan dos módulos   | `src/shared/components/`                      | Nunca se importa de otro módulo                |
+| Llamadas a la API                 | `src/modules/<módulo>/services/`              | Sólo con `http`; tipos en `types/`             |
+| Lo que se pide con caché          | `src/modules/<módulo>/queries/`               | Pinia Colada sobre el servicio                 |
+| Estado de toda la app             | `src/core/stores/`                            |                                                |
+| Formato de fecha, moneda y número | `src/core/utils/format.ts`                    | Uno solo para todo el proyecto                 |
+| Estilo global                     | `src/assets/styles/components/_<bloque>.scss` | Bloque `c-` en BEM; se registra en `main.scss` |
 
 Un módulo no importa de otro (lo rechaza ESLint): lo que usan dos va a
 `shared/` o `core/`.

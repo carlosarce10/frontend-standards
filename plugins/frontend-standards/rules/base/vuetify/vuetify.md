@@ -4,6 +4,7 @@ paths:
   - '**/*.vue'
   - '**/plugins/vuetify.{ts,js}'
   - '**/tests/unit/**'
+  - '**/styles/**/*.{scss,css}'
 ---
 
 # Vuetify
@@ -20,6 +21,13 @@ paths:
   `color="error"`), nunca con la paleta Material (`grey-lighten-1`,
   `text-red`); ESLint la rechaza. Un color que no aplica es `undefined`, no
   `'default'` ni `'grey'`.
+- Vuetify trae su CSS sin capa (`$layers: false`), y eso le gana a cualquier
+  `@layer` propia. Si la hoja global usa capas (`itcss.md`), se enciende
+  `$layers: true` en las settings de Sass de Vuetify y su capa va primera
+  (`@layer vuetify, settings, generic, …;`). Si no, la hoja no usa `@layer`.
+- La hoja global ajusta una clase de Vuetify (`v-`) sólo si no hay un default,
+  una prop o una variable de Sass para lo mismo, en un parcial de
+  `components/` y con `v-` en `CONFIG.vendorClasses` de Stylelint.
 - Los textos de Vuetify salen de su locale `es`.
 - Los formularios usan `v-form` con `:rules` del archivo de reglas compartido,
   sin vee-validate ni Yup mientras sean cortos.

@@ -42,9 +42,9 @@ neutros). La piel liga cada rol a un token del proyecto. Plantillas:
    quita de la lista.
 5. **Escribe los tokens** en el único archivo de color del proyecto (el tema de
    la librería de componentes, si la hay, o la hoja de `settings/`), y en
-   estilos, la hoja de `settings/` con la escala de letra (`--font-size-*`), los
-   radios (`--radius-*`), las sombras (`--shadow-*`, si la piel las usa) y el
-   movimiento (`--motion-*`). Si la piel no tiene un token (un segundo acento,
+   estilos, la hoja de `settings/` con la escala de letra (`--font-size-*`), el
+   espacio (`--space-*`), los radios (`--radius-*`), las sombras (`--shadow-*`,
+   si la piel las usa) y el movimiento (`--motion-*`). Si la piel no tiene un token (un segundo acento,
    sombras) y el preset del linter del stack puede vetarlo, ponlo en su
    `CONFIG` (en el de Vue, `forbiddenThemeColors` o `allowElevation` de
    `eslint.config.js`).

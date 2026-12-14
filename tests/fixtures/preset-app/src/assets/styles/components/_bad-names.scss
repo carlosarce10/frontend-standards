@@ -1,0 +1,30 @@
+// Sin prefijo de capa.
+.card {
+  display: block;
+}
+
+// Un elemento con elementos.
+.c-card__header__title {
+  display: block;
+}
+
+// Lo mismo, escrito con anidado.
+.c-menu {
+  &__item {
+    &__icon {
+      display: block;
+    }
+  }
+}
+
+// Un id y un !important fuera de utilities/.
+#main .c-panel {
+  display: block !important;
+}
+
+// Un ancho escrito en el componente, no en un mixin de tools/.
+@media (min-width: 40em) {
+  .c-panel {
+    display: grid;
+  }
+}

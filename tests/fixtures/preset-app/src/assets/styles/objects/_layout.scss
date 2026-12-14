@@ -1,0 +1,13 @@
+.o-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.l-page {
+  display: grid;
+
+  &__header {
+    grid-column: 1 / -1;
+  }
+}

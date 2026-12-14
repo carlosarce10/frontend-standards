@@ -1,0 +1,6 @@
+// Un rango en vez de min-/max-: mobileFirst no podría distinguirlo.
+@mixin narrow {
+  @media (width <= 40em) {
+    @content;
+  }
+}

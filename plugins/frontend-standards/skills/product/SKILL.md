@@ -26,6 +26,8 @@ anchos, encabezado), y la piel parte de él. La plantilla está en
    - Mostrador, uso de pie o con prisa → objetivo táctil de 48 px.
    - Personas mayores → cuerpo de 17 px o más y letra mínima de 13 px.
    - Teléfono → ancho mínimo de 360 px.
+   - Se usa sobre todo en el teléfono → diseño base «Teléfono primero»
+     (`CONFIG.mobileFirst` en Stylelint).
    - Uso prolongado en entornos con poca luz → el tema oscuro es el de
      referencia.
 4. Si el cambio mueve una restricción que el código ya usa (la escala de letra,

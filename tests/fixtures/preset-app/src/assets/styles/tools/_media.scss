@@ -1,0 +1,16 @@
+@use 'sass:map';
+@use '../settings/breakpoints' as *;
+
+// Desde un ancho: lo único que admite CONFIG.mobileFirst.
+@mixin from($name) {
+  @media (min-width: map.get($breakpoints, $name)) {
+    @content;
+  }
+}
+
+// Hasta un ancho: escritorio primero. Con CONFIG.mobileFirst, Stylelint lo rechaza.
+@mixin until($name) {
+  @media (max-width: map.get($breakpoints, $name)) {
+    @content;
+  }
+}

@@ -9,7 +9,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
 | Pieza          | Qué es                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Rules**      | 22 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
+| **Rules**      | 25 rules con `paths` en siete conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue` y `vuetify`  |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
 | **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
 | **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)            |
@@ -58,8 +58,8 @@ qué tiene ya (linters, gestor de hooks de git y los nombres de sus scripts).
 | `vue`   | `vue`           | `vue`, y `vuetify` si está | ESLint, con preset          |
 | `react` | `react`         | ninguno todavía            | oxlint, con el del proyecto |
 
-Todo proyecto lleva además `common` y `ux`; `typescript` si usa TypeScript y
-`playwright` si tiene `@playwright/test`.
+Todo proyecto lleva además `common` y `ux`; `bemit` si usa Sass, `typescript`
+si usa TypeScript y `playwright` si tiene `@playwright/test`.
 
 ## Instalar
 

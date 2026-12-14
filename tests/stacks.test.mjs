@@ -64,7 +64,7 @@ test('cada stack.json apunta a conjuntos y archivos que existen', () => {
     }
     assert.deepEqual(
       Object.keys(s.stylelint).sort(),
-      ['themeTriplets', 'vue'],
+      ['themeTriplets', 'vendorClasses', 'vue'],
       `${s.stack}: stylelint`,
     );
   }
@@ -116,6 +116,7 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
       dependencies: { vue: '^3.5.0', vuetify: '^3.11.0' },
       devDependencies: {
         typescript: '~6.0.0',
+        sass: '^1.90.0',
         '@playwright/test': '^1.66.0',
         husky: '^9.0.0',
       },
@@ -127,12 +128,17 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
   assert.deepEqual(r.conjuntos, [
     'common',
     'ux',
+    'bemit',
     'typescript',
     'playwright',
     'vue',
     'vuetify',
   ]);
-  assert.deepEqual(r.stylelint, { vue: true, themeTriplets: true });
+  assert.deepEqual(r.stylelint, {
+    vue: true,
+    themeTriplets: true,
+    vendorClasses: ['v-'],
+  });
   assert.equal(r.paquete.lint, 'eslint');
   assert.deepEqual(r.paquete.copia, [
     { de: 'stacks/vue/eslint.config.js', a: 'eslint.config.js' },
@@ -151,11 +157,15 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
   assert.deepEqual(r.avisos, []);
 });
 
-test('Vue sin Vuetify no trae su conjunto ni los tripletes de tema', () => {
+test('Vue sin Vuetify ni Sass no trae sus conjuntos, tripletes ni clases', () => {
   project({ dependencies: { vue: '^3.5.0' } });
   const r = detect({ proyecto });
   assert.deepEqual(r.conjuntos, ['common', 'ux', 'vue']);
-  assert.deepEqual(r.stylelint, { vue: true, themeTriplets: false });
+  assert.deepEqual(r.stylelint, {
+    vue: true,
+    themeTriplets: false,
+    vendorClasses: [],
+  });
 });
 
 test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres', () => {
@@ -169,7 +179,11 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
         build: 'tsc -b && vite build',
       },
       dependencies: { react: '^19.3.0' },
-      devDependencies: { typescript: '~7.0.2', oxlint: '^1.95.0' },
+      devDependencies: {
+        typescript: '~7.0.2',
+        oxlint: '^1.95.0',
+        'sass-embedded': '^1.90.0',
+      },
     },
     {
       '.oxlintrc.json': '{}',
@@ -179,8 +193,12 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
   );
   const r = detect({ proyecto });
   assert.equal(r.stack, 'react');
-  assert.deepEqual(r.conjuntos, ['common', 'ux', 'typescript']);
-  assert.deepEqual(r.stylelint, { vue: false, themeTriplets: false });
+  assert.deepEqual(r.conjuntos, ['common', 'ux', 'bemit', 'typescript']);
+  assert.deepEqual(r.stylelint, {
+    vue: false,
+    themeTriplets: false,
+    vendorClasses: [],
+  });
   assert.equal(r.paquete.lint, 'oxlint');
   assert.equal(r.proyecto.hooksDeGit, 'lefthook');
   assert.deepEqual(r.proyecto.lint, {
@@ -201,6 +219,11 @@ test('sin stack, o con dos, lo avisa y se queda en el núcleo', () => {
   assert.equal(r.stack, null);
   assert.equal(r.paquete, null);
   assert.deepEqual(r.conjuntos, ['common', 'ux']);
+  assert.deepEqual(r.stylelint, {
+    vue: false,
+    themeTriplets: false,
+    vendorClasses: [],
+  });
   assert.match(r.avisos.join(), /Ningún stack/);
 
   project({ dependencies: { vue: '^3.5.0', react: '^19.3.0' } });

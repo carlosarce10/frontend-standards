@@ -6,8 +6,9 @@ description: Lleva a un proyecto las rules del plugin frontend-standards (rules/
 # Sincronizar las rules base
 
 Copia a `.claude/rules/` del proyecto las rules de los conjuntos que declara
-`reglas` en su `.claude/standard.json` (`common`, `ux`, `vue`, `vuetify`,
-`typescript`, `playwright`), desde `${CLAUDE_PLUGIN_ROOT}/rules/base/`. De quién
+`reglas` en su `.claude/standard.json`, desde
+`${CLAUDE_PLUGIN_ROOT}/rules/base/`. Los conjuntos que hay, con lo que cubre
+cada uno, los lista `conjuntos` en `rules/base/standard.json`. De quién
 es cada rule lo dice su cabecera, `# conjunto: <c>`. Las de un conjunto que la
 base no trae (las propias del proyecto, como `skin.md` con `# conjunto:
 project`) no se tocan.

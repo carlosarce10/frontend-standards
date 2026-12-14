@@ -40,20 +40,22 @@ neutros). La piel liga cada rol a un token del proyecto. Plantillas:
    `node "${CLAUDE_PLUGIN_ROOT}/skills/skin/contrast.mjs" --pairs docs/contrast-pairs.json`
    Un par que no llega se ajusta (más oscuro o más claro, otro alfa), nunca se
    quita de la lista.
-5. **Escribe los tokens** en el único archivo de color del proyecto: con Vuetify,
-   los temas de `src/plugins/vuetify.ts`, y en estilos, la hoja de `settings/`
-   con la escala de letra (`--font-size-*`), los radios (`--radius-*`), las
-   sombras (`--shadow-*`, si la piel las usa) y el movimiento (`--motion-*`).
-   Si la piel no tiene un token (un segundo acento, sombras), ponlo en
-   `CONFIG.forbiddenThemeColors` o `CONFIG.allowElevation` de
-   `eslint.config.js`.
+5. **Escribe los tokens** en el único archivo de color del proyecto (el tema de
+   la librería de componentes, si la hay, o la hoja de `settings/`), y en
+   estilos, la hoja de `settings/` con la escala de letra (`--font-size-*`), los
+   radios (`--radius-*`), las sombras (`--shadow-*`, si la piel las usa) y el
+   movimiento (`--motion-*`). Si la piel no tiene un token (un segundo acento,
+   sombras) y el preset del linter del stack puede vetarlo, ponlo en su
+   `CONFIG` (en el de Vue, `forbiddenThemeColors` o `allowElevation` de
+   `eslint.config.js`).
 6. **Escribe `DESIGN.md`** con los mismos valores en su front matter, la tabla de
    roles, los componentes de la casa con su nombre en este proyecto y el
    resultado del contraste.
 7. **Escribe `.claude/rules/skin.md`** desde la plantilla: cómo se aplica cada
    rol aquí, en frases que se puedan seguir sin abrir `DESIGN.md`.
-8. **Revisa** con `npm run lint` y `npm run lint:styles` y mira una pantalla
-   real en los dos temas (`/frontend-standards:review-screen`).
+8. **Revisa** con los scripts de lint del proyecto, el del código y el de los
+   estilos (`npm run lint` y `npm run lint:styles`, o como se llamen ahí), y
+   mira una pantalla real en los dos temas (`/frontend-standards:review-screen`).
 
 ## Qué no hacer
 

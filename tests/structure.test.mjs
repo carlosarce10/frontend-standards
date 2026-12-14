@@ -80,6 +80,35 @@ test('la versión es la misma en plugin.json y en standard.json', () => {
   );
 });
 
+test('las rules del núcleo no nombran nada de un stack', () => {
+  const stackDir = path.join(PLUGIN, 'stacks');
+  const paquetes = fs
+    .readdirSync(stackDir)
+    .map((s) => json(stackDir, s, 'stack.json'));
+  const deStack = new Set(
+    paquetes.flatMap((p) => p.conjuntos.map((c) => c.conjunto)),
+  );
+  const escape = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = paquetes.flatMap((p) =>
+    p.vocabulario.map((w) => ({
+      stack: p.stack,
+      word: w,
+      re: new RegExp(`(?<![\\w-])${escape(w)}(?![\\w-])`),
+    })),
+  );
+  const found = [];
+  for (const set of conjuntos().filter((c) => !deStack.has(c))) {
+    for (const file of fs.readdirSync(path.join(BASE, set))) {
+      // Sólo el cuerpo: los `paths` sí nombran extensiones de cada stack.
+      const body = read(BASE, set, file).split(/^---$/m).slice(2).join('---');
+      for (const { stack, word, re } of words) {
+        if (re.test(body)) found.push(`${set}/${file}: «${word}» (${stack})`);
+      }
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
 test('la marca del estándar es el nombre del plugin, en la base y en la plantilla', () => {
   const name = json(PLUGIN, '.claude-plugin', 'plugin.json').name;
   assert.equal(json(BASE, 'standard.json').estandar, name);

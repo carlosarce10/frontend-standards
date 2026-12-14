@@ -9,7 +9,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
 | Pieza          | Qué es                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Rules**      | 21 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
+| **Rules**      | 22 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
 | **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
 | **Presets**    | `stylelint.config.js` para todo stack, y el del linter de cada uno: ESLint en Vue (`stacks/vue/`)                |

@@ -1,8 +1,7 @@
 ---
 name: { { Nombre del proyecto } }
 description: { { La piel en una línea: marca, carácter, para quién } }
-source:
-  { { El único archivo con valores de color, p. ej. src/plugins/vuetify.ts } }
+source: { { El único archivo con valores de color } }
 colors:
   light:
     primary: '{{#hex}}'
@@ -68,13 +67,13 @@ corrige.
 
 ## Roles
 
-| Rol               | Token o clase                         | Uso                                  |
-| ----------------- | ------------------------------------- | ------------------------------------ |
-| Acción principal  | `{{primary}}`                         | `color="{{primary}}" variant="flat"` |
-| Acción secundaria | `{{primary}}` tonal                   | Junto a la principal                 |
-| Estructura        | `{{…}}`                               | Menú, barra, marco                   |
-| Cifra destacada   | `{{…}}`                               | Una por pantalla                     |
-| Estado            | `success`, `warning`, `error`, `info` | Sólo estado                          |
+| Rol               | Token o clase                         | Uso                   |
+| ----------------- | ------------------------------------- | --------------------- |
+| Acción principal  | `{{primary}}`                         | {{cómo se pide aquí}} |
+| Acción secundaria | `{{primary}}` tonal                   | Junto a la principal  |
+| Estructura        | `{{…}}`                               | Menú, barra, marco    |
+| Cifra destacada   | `{{…}}`                               | Una por pantalla      |
+| Estado            | `success`, `warning`, `error`, `info` | Sólo estado           |
 
 ## Componentes de la casa
 

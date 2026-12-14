@@ -21,5 +21,7 @@ paths:
   etiqueta en versalitas usa `text-transform`, nunca el texto escrito en
   mayúsculas.
 - Los títulos usan `text-wrap: balance` y los párrafos `text-wrap: pretty`.
+- Un texto largo sin espacios (un correo, una URL) se parte con
+  `overflow-wrap`, nunca con `word-wrap` ni `word-break: break-word`.
 - El título de un bloque no compite con el de la página: lleva un paso menos de
   tamaño o de peso.

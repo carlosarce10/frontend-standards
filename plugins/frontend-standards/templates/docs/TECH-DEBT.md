@@ -6,12 +6,12 @@ comando, nunca se estiman.
 
 ## Contadores
 
-| Contador                                           | Hoy   | Cómo se mide                                          |
-| -------------------------------------------------- | ----- | ----------------------------------------------------- |
-| Errores de tipos                                   | {{n}} | `npm run typecheck`                                   |
-| Errores de ESLint                                  | {{n}} | `npm run lint`                                        |
-| Errores de Stylelint                               | {{n}} | `npm run lint:styles`                                 |
-| Excepciones `eslint-disable` y `stylelint-disable` | {{n}} | `grep -rE "(eslint\|stylelint)-disable" src \| wc -l` |
+| Contador                                          | Hoy   | Cómo se mide                                                  |
+| ------------------------------------------------- | ----- | ------------------------------------------------------------- |
+| Errores de tipos                                  | {{n}} | `npm run typecheck`                                           |
+| Errores del linter                                | {{n}} | `npm run lint`                                                |
+| Errores de Stylelint                              | {{n}} | `npm run lint:styles`                                         |
+| Excepciones `*-disable` del linter y de Stylelint | {{n}} | `grep -rE "(eslint\|oxlint\|stylelint)-disable" src \| wc -l` |
 
 ## Puntos abiertos
 

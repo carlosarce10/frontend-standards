@@ -17,6 +17,14 @@ Una entrada por versión del plugin, la más reciente arriba.
   el stack, los conjuntos y lo que el proyecto ya tiene (linters, gestor de
   hooks de git y los nombres de sus scripts), y la plantilla de `CLAUDE.md`
   deja huecos que llena el paquete.
+- Las rules del núcleo ya no nombran nada de un stack, y una prueba lo
+  comprueba con el vocabulario de cada `stack.json`. `typescript.md` vale
+  también para `tsx` y lo de `<script setup>` pasa a `vue/components.md`. La
+  tabla de componentes de la casa sale de `vue/components.md` a `ux/kit.md`
+  (22 rules, `ux` con 12), y el corte de textos largos, a `ux/type.md`. Los
+  `paths` de `e2e.md` cubren una carpeta `e2e/` en cualquier sitio. La skill
+  `skin` y las plantillas de la piel, de `DESIGN.md` y de `TECH-DEBT.md` dejan
+  de suponer Vuetify y ESLint.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

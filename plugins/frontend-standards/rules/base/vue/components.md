@@ -6,10 +6,14 @@ paths:
 
 # Componentes Vue
 
-Lo de TypeScript está en `typescript.md`, si el proyecto lo usa.
-
 - Siempre `<script setup>`; nada de Options API en código nuevo. `v-model` con
   `defineModel` y props sin el atajo de array. Lo exige ESLint.
+- Con TypeScript, `<script setup lang="ts">` (el preset de ESLint lo exige en
+  cada bloque): props con `interface Props` (más `withDefaults` si hay valores
+  por defecto) y emits con `defineEmits<{ … }>()`. Un tipo que usan otros
+  archivos no se exporta desde un `.vue`, porque `vue-tsc` no lo ve como
+  export con nombre: va en un `.ts` al lado (`Nombre.types.ts`). El resto de
+  TypeScript está en `typescript.md`.
 - Los eventos van en camelCase y con el verbo primero (`selectRow`,
   `toggleMenu`).
 - Ningún comentario va antes del elemento raíz del `<template>`, porque vuelve
@@ -19,23 +23,7 @@ Lo de TypeScript está en `typescript.md`, si el proyecto lo usa.
   hoja global como clase BEM. Un `<style>` de más de 80 líneas pasa a su propio
   `.scss` junto al componente (`<style scoped lang="scss" src="./Nombre.scss">`).
   Lo exige ESLint.
-- Estos son los componentes de la casa. El proyecto puede llamarlos de otra
-  forma, y `DESIGN.md` dice cómo:
-
-  | Rol                  | Componente                    |
-  | -------------------- | ----------------------------- |
-  | Encabezado de página | `PageHeader`                  |
-  | Barra de la pantalla | `PageToolbar`                 |
-  | Bloque de contenido  | `SectionCard`                 |
-  | Panel de detalle     | `DetailPanel`                 |
-  | Vacío o error        | `EmptyState`                  |
-  | Confirmación         | `ConfirmDialog`               |
-  | Fecha y periodo      | `DateField`, `DateRangeField` |
-  | Avisos               | `useNotification()`           |
-
-  Antes de escribir uno nuevo, comprueba que no exista ya.
-
+- Usa los componentes de la casa de `kit.md` antes de escribir uno nuevo.
 - Saltarse una regla de lint exige el motivo a la vista:
   `// eslint-disable-next-line <regla> -- <motivo>`, y en estilos,
   `/* stylelint-disable-next-line <regla> -- <motivo> */`.
-- Usa `overflow-wrap`, nunca `word-wrap` ni `word-break: break-word`.

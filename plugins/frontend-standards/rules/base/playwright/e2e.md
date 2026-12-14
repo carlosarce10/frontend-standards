@@ -1,7 +1,7 @@
 ---
 # conjunto: playwright · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/tests/e2e/**'
+  - '**/e2e/**'
   - '**/playwright*.config.*'
 ---
 

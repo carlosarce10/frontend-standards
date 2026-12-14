@@ -16,8 +16,8 @@ paths:
   - **Estado:** éxito, aviso, error e información. Sólo para estado.
   - **Neutros:** texto, bordes y fondos, como alfas del color de texto.
 - Ningún valor de color fuera del archivo de tokens: ni hex, ni `rgb()` con
-  números, ni nombres de color, ni la paleta Material. Lo rechazan ESLint y
-  Stylelint.
+  números, ni nombres de color, ni la paleta Material. Lo rechaza Stylelint en
+  las hojas, y el preset del linter en el código cuando el stack lo permite.
 - Un neutro nuevo no es un gris nuevo, sino uno de los alfas del texto que
   define la piel (primario, medio, apagado, deshabilitado, borde, fondo sutil).
 - El texto sobre un color de tema usa su pareja `on-*`, nunca blanco o negro

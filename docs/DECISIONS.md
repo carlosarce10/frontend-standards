@@ -1,0 +1,139 @@
+# Decisiones del plugin
+
+Cada decisión lleva su porqué y lo descartado. Los IDs van con `E-` para no
+confundirse con las `D-n` de cada proyecto. Las marcadas como **provisional**
+esperan confirmación.
+
+## E-1 · El estándar `.claude/`: rules planas con `paths` y su conjunto en la cabecera
+
+- **Fecha:** 2026-12-10
+- **Decisión:** un proyecto lleva `CLAUDE.md` (200 líneas o menos), `AGENTS.md`
+  y `.claude/` con `settings.json`, `standard.json` (`version` y `reglas`) y
+  `rules/`. `sync-rules` copia planas a `.claude/rules/` las rules de los
+  conjuntos de `reglas`; cada una dice en su cabecera de qué conjunto es
+  (`# conjunto: ux · viene de estilo (rules/base); se cambia allí, no aquí`).
+  Las propias del proyecto llevan `# conjunto: project` y no se tocan: si se
+  llaman igual que una de la base, es un choque y se avisa. Las sobrantes se
+  listan y sólo se borran si se pide.
+- **Por qué:** es el estándar que ya sigo, y deja todas las rules de un proyecto
+  en un solo sitio, sin importar de dónde vienen. Un plugin no puede cargar
+  rules por sí mismo, así que se copian.
+- **Descartado:** una subcarpeta `.claude/rules/estilo/` con un manifiesto de
+  hashes (separa mejor lo del plugin, pero se aparta del estándar); enlaces
+  simbólicos (fuera del repo piden aprobación y pierden `paths`);
+  `~/.claude/rules/` (alcanzaría también repos que no son míos); un `CLAUDE.md`
+  por capa (sigue disponible para notas propias, pero no se puede sincronizar).
+- **Consecuencia:** un cambio hecho a mano en una rule de la base se pierde en
+  la siguiente sincronización. `sync-rules` pide revisar el diff de cada rule
+  actualizada antes de aplicar.
+
+## E-2 · Las rules hablan de roles; la piel liga roles a tokens
+
+- **Fecha:** 2026-12-10
+- **Decisión:** las rules dicen «acción principal», «estructura», «cifra
+  destacada», «estado» y «neutros». `DESIGN.md` y `.claude/rules/skin.md` de
+  cada proyecto dicen qué token es cada rol.
+- **Por qué:** el mismo método sirve a marcas distintas. La acción principal
+  puede ser el primario en un proyecto y otro color en el siguiente.
+- **Descartado:** prohibir `secondary` en el preset (queda como opción,
+  `CONFIG.forbiddenThemeColors`).
+
+## E-3 · Lo que cambia según quién usa la app vive en `PRODUCT.md`
+
+- **Fecha:** 2026-12-10
+- **Decisión:** el objetivo táctil, la letra mínima y la del cuerpo, los anchos,
+  la zona horaria y si el encabezado admite acciones se leen de la tabla
+  «Restricciones» de `PRODUCT.md`.
+- **Por qué:** un punto de venta para personas mayores y un tablero de oficina
+  piden números distintos con las mismas reglas.
+
+## E-4 · El encabezado admite acciones de página, nunca filtros (provisional)
+
+- **Fecha:** 2026-12-10
+- **Decisión:** el encabezado lleva el título, el contexto y, como mucho, las
+  acciones de la página. Filtros, búsqueda y selectores van en la barra. Un
+  proyecto que pide pantallas tranquilas lo deja en sólo texto desde
+  `PRODUCT.md`.
+- **Por qué:** es el patrón más conocido en paneles de administración. Dejar el
+  encabezado en sólo texto es mejor para pantallas que se miran todo el día, y
+  queda como opción.
+- **Descartado:** encabezado sólo con texto en todos los proyectos.
+
+## E-5 · Sin tarjetas dentro de tarjetas (provisional)
+
+- **Fecha:** 2026-12-10
+- **Decisión:** dentro de una tarjeta, los grupos se separan con espacio, un
+  divisor o una región tenue sin borde ni sombra.
+- **Por qué:** una caja dentro de otra suma ruido sin sumar jerarquía.
+- **Descartado:** tarjetas anidadas teñidas.
+
+## E-6 · Sombra, radio y tamaño de letra sólo por token
+
+- **Fecha:** 2026-12-10
+- **Decisión:** Stylelint sólo admite `var(--shadow-*)`, `var(--radius-*)` y
+  `var(--font-size-*)` fuera de las hojas de tokens. Que la piel use sombras o
+  no es decisión de la piel (`CONFIG.allowElevation`).
+- **Por qué:** es la misma regla para una piel con sombras que para una sin
+  ellas: el valor vive en un solo sitio.
+
+## E-7 · Identificadores en inglés y contenido en español
+
+- **Fecha:** 2026-12-10
+- **Decisión:** identificadores, archivos, carpetas y commits en inglés;
+  interfaz, comentarios, documentación y rules en español. Las claves de
+  `standard.json` (`reglas`, `conjuntos`, `comprobaciones`) siguen el estándar
+  `.claude/`, en español.
+
+## E-8 · `npm run verify` es exactamente el CI
+
+- **Fecha:** 2026-12-10
+- **Decisión:** `verify` corre formato, lint, estilos, tipos, unitarias, build y
+  E2E. Para iterar, las piezas se corren sueltas, y los hooks revisan lo editado
+  en cada respuesta.
+- **Por qué:** un solo comando que, en verde, garantiza el CI en verde.
+
+## E-9 · Registros del proyecto
+
+- **Fecha:** 2026-12-10
+- **Decisión:** `docs/DECISIONS.md` (`D-n`), `docs/ISSUES.md` (`I-n`),
+  `docs/TECH-DEBT.md` (contadores que sólo bajan, con su comando) y
+  `docs/CHANGELOG.md`.
+- **Descartado:** un registro de deuda de diseño aparte. Con el lint en error
+  desde el primer día, la deuda de diseño se cuenta en `TECH-DEBT.md`.
+
+## E-10 · Iconos de `@mdi/js`
+
+- **Fecha:** 2026-12-10
+- **Decisión:** iconos SVG de `@mdi/js`, no la fuente completa.
+- **Por qué:** sólo se empaquetan los iconos que se usan.
+
+## E-11 · Los hooks sólo actúan en repos adoptados
+
+- **Fecha:** 2026-12-10
+- **Decisión:** los hooks buscan `.claude/standard.json` de la ruta del archivo
+  hacia arriba; sin él no hacen nada. El Stop corre ESLint y Stylelint sólo si
+  el proyecto los tiene instalados y configurados, y `npm run typecheck` si el
+  script existe. `"comprobaciones": { "lint": false }` o `{ "typecheck": false }`
+  en `standard.json` los apaga. Un typecheck que no termina en 150 s no
+  bloquea, y el Stop bloquea una sola vez por turno.
+- **Por qué:** el plugin se instala una vez para todos los proyectos de la
+  máquina, y no debe tocar repos que no lo adoptaron.
+
+## E-12 · Los presets se copian al proyecto
+
+- **Fecha:** 2026-12-10
+- **Decisión:** `adopt` copia `eslint.config.js` y `stylelint.config.js` a la
+  raíz del proyecto, con un bloque `CONFIG` para sus rutas.
+- **Por qué:** un proyecto no puede importar archivos de un plugin instalado.
+- **Revisar:** con tres proyectos o más siguiendo el estándar, pasar los presets
+  y los tokens base a un paquete npm propio, para actualizarlos sin copiar.
+
+## E-13 · Conjuntos por tecnología
+
+- **Fecha:** 2026-12-10
+- **Decisión:** seis conjuntos: `common` (documentación y pruebas), `ux`,
+  `vue`, `vuetify`, `typescript` y `playwright`. Un proyecto declara sólo los
+  que usa.
+- **Por qué:** un proyecto en JavaScript no carga las reglas de TypeScript, uno
+  sin E2E no carga las de Playwright, y uno con Vue sin Vuetify no carga las de
+  Vuetify.

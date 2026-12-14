@@ -1,0 +1,25 @@
+---
+# conjunto: ux · viene de estilo (rules/base); se cambia allí, no aquí
+paths:
+  - '**/*.{vue,tsx,jsx,svelte}'
+  - '**/*.{scss,css}'
+---
+
+# Tipografía
+
+- Las familias se declaran en una sola hoja. Ningún componente declara `font`
+  ni `font-family`; lo rechaza Stylelint.
+- Todo tamaño de letra sale de la escala de tokens (`--font-size-*`), nunca un
+  valor suelto. Lo rechaza Stylelint.
+- El tamaño del cuerpo y el mínimo los fija `PRODUCT.md` según quién lee. Si
+  algo no cabe, se reacomoda (otra línea, otra columna, desplazamiento dentro
+  del bloque), pero la letra no se baja.
+- Las cifras en columna, los importes y las horas usan cifras tabulares
+  (`font-variant-numeric: tabular-nums`). Un código que se copia (folio, serie,
+  IP) lleva la clase de identificador de la piel.
+- Los botones y las etiquetas no llevan mayúsculas forzadas en el texto. Una
+  etiqueta en versalitas usa `text-transform`, nunca el texto escrito en
+  mayúsculas.
+- Los títulos usan `text-wrap: balance` y los párrafos `text-wrap: pretty`.
+- El título de un bloque no compite con el de la página: lleva un paso menos de
+  tamaño o de peso.

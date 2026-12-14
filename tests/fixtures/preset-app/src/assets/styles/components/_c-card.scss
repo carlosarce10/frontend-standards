@@ -1,0 +1,14 @@
+.c-card {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--font-size-xl);
+  color: rgba(var(--v-theme-on-surface), 0.87);
+}
+
+.c-card:focus-visible {
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
+}
+
+.c-card__title--muted {
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}

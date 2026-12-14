@@ -1,0 +1,44 @@
+{
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:styles": "stylelint \"src/**/*.{vue,scss,css}\" --max-warnings 0",
+    "test": "vitest run",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e",
+    "test:e2e": "npm run build:e2e && playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run format:check && npm run lint && npm run lint:styles && npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,mts,js,mjs}": [
+      "eslint --fix --max-warnings 0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.vue": [
+      "eslint --fix --max-warnings 0 --no-warn-ignored",
+      "stylelint --fix --allow-empty-input",
+      "prettier --write"
+    ],
+    "*.{scss,css}": ["stylelint --fix --allow-empty-input", "prettier --write"],
+    "*.{json,md,yml,yaml}": "prettier --write"
+  },
+  "devDependencies": [
+    "eslint",
+    "@eslint/js",
+    "eslint-plugin-vue",
+    "@vue/eslint-config-typescript",
+    "@vue/eslint-config-prettier",
+    "typescript@>=5.9 <6.1",
+    "vue-tsc",
+    "globals",
+    "prettier",
+    "stylelint",
+    "stylelint-config-standard-scss",
+    "stylelint-config-recommended-vue",
+    "postcss-html",
+    "husky",
+    "lint-staged"
+  ]
+}

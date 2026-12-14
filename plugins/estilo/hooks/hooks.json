@@ -1,0 +1,30 @@
+{
+  "description": "Sólo en repos con .claude/standard.json: Prettier al archivo editado y, antes de terminar la respuesta, lint de lo editado y typecheck si el proyecto tiene ese script",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/format.mjs"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/verify.mjs"],
+            "timeout": 240
+          }
+        ]
+      }
+    ]
+  }
+}

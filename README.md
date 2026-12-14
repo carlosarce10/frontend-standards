@@ -1,0 +1,108 @@
+# estilo
+
+Mi método y mi estilo de UI/UX, empaquetados como plugin de Claude Code para
+usarlos en cualquier proyecto personal. El plugin trae el estándar `.claude/`,
+las reglas, las skills que las aplican y unos hooks que las hacen cumplir. Cada
+proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
+
+## Qué trae
+
+| Pieza          | Qué es                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Rules**      | 21 rules con `paths` en seis conjuntos: `common`, `ux`, `vue`, `vuetify`, `typescript` y `playwright`            |
+| **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
+| **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
+| **Presets**    | `eslint.config.js` y `stylelint.config.js` para Vue 3 + Vuetify 3 + TypeScript                                   |
+| **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI |
+
+## El estándar `.claude/` de un proyecto
+
+```
+proyecto/
+├── CLAUDE.md                 # 200 líneas o menos, siete secciones
+├── CLAUDE.local.md           # opcional y personal (git-ignored)
+├── AGENTS.md                 # para Codex y similares: remite a CLAUDE.md y a las rules
+├── PRODUCT.md, DESIGN.md     # contexto de uso y piel
+├── docs/                     # README, DECISIONS, TECH-DEBT, ISSUES y CHANGELOG
+└── .claude/
+    ├── settings.json         # permisos, atribución y el plugin
+    ├── settings.local.json   # personal (git-ignored)
+    ├── standard.json         # { "version", "reglas": [conjuntos] }
+    └── rules/                # rules con paths
+```
+
+Cada rule declara en su cabecera de dónde viene:
+
+```markdown
+---
+# conjunto: ux · viene de estilo (rules/base); se cambia allí, no aquí
+paths:
+  - '**/*.{vue,tsx,jsx,svelte}'
+---
+```
+
+Las propias de un proyecto llevan
+`# conjunto: project · propia de <proyecto>; se cambia aquí`, y `sync-rules`
+nunca las toca.
+
+## Instalar
+
+Desde este repo en disco (los cambios se ven sin reinstalar):
+
+```bash
+claude plugin marketplace add "/Volumes/Kingston 1TB/Proyectos/estilo"
+claude plugin install estilo@estilo
+```
+
+Cuando esté en GitHub:
+
+```bash
+claude plugin marketplace add <usuario>/estilo
+claude plugin install estilo@estilo
+```
+
+Con la instalación desde GitHub, un proyecto sólo recibe cambios cuando sube el
+`version` de `plugin.json`.
+
+Los hooks sólo actúan en repos con `.claude/standard.json`: en cualquier otro
+proyecto, el plugin no hace nada aunque esté instalado. Necesitan `node` 22 o
+posterior en el `PATH`, y usan el Prettier, el ESLint, el Stylelint y el script
+`typecheck` de cada proyecto; lo que un proyecto no tenga instalado o
+configurado, se salta.
+
+## Usarlo en un proyecto
+
+1. En la raíz del proyecto, `/estilo:adopt`. Crea el estándar `.claude/`,
+   propone cambios al `CLAUDE.md` si ya existe, monta los registros de `docs/` y
+   el lint, trae las rules y mide la deuda de partida.
+2. `/estilo:product`: quién usa la app, dónde y con qué, y las restricciones
+   que salen de ahí.
+3. `/estilo:skin`: colores por rol en los dos temas, tipografía, radios y
+   contraste comprobado.
+4. En el día a día, las rules se cargan solas al tocar archivos, `card-levels` y
+   `review-screen` se usan al diseñar y al revisar, y `ship` cierra cada cambio.
+5. Cuando el plugin cambie, `/estilo:sync-rules` en cada proyecto.
+
+## Cómo está hecho
+
+- **Las rules hablan de roles, no de marcas.** «La acción principal», «la cifra
+  que más importa». Cada proyecto liga los roles a sus tokens en su piel.
+- **Se copian, no se enlazan.** Un plugin no carga rules por sí mismo, y un
+  enlace a una rule fuera del repo pide aprobación y pierde su `paths`.
+- **Lo que una herramienta puede verificar no se deja en prosa.** Los presets de
+  lint rechazan el color fuera de los tokens, los tamaños de letra sueltos, las
+  sombras y los radios a mano, la forma incorrecta de un componente y los
+  imports entre módulos.
+
+Las decisiones de diseño del plugin están en
+[`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Desarrollo
+
+```bash
+npm install       # dependencias para probar los presets de lint
+npm test          # sync, hooks, contraste, estructura y presets
+npm run validate  # claude plugin validate del marketplace y del plugin
+```
+
+Las reglas para cambiar el plugin están en [`CLAUDE.md`](CLAUDE.md).

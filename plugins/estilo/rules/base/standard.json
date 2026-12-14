@@ -1,0 +1,11 @@
+{
+  "version": "0.1.0",
+  "conjuntos": {
+    "common": "Documentación, registros y pruebas. Va en todo proyecto.",
+    "ux": "Acciones, tarjetas, páginas, estados, color, tipografía, movimiento, formularios, gráficas, voz y accesibilidad. Va en todo proyecto con interfaz.",
+    "vue": "Componentes, stores (Pinia), servicios, módulos y pruebas unitarias en Vue 3.",
+    "vuetify": "Vuetify 3 como única librería de componentes, su tema y sus defaults.",
+    "typescript": "TypeScript en componentes, tipos y errores.",
+    "playwright": "Pruebas E2E con Playwright."
+  }
+}

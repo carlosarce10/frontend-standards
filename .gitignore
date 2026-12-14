@@ -1,0 +1,5 @@
+node_modules/
+tests/.tmp/
+tests/forbidden-words.local.txt
+CLAUDE.local.md
+.DS_Store

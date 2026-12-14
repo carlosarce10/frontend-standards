@@ -1,0 +1,16 @@
+# Cambios
+
+Una entrada por versión del plugin, la más reciente arriba.
+
+## 2026-12-10 · 0.1.0 · Primera versión
+
+- El estándar `.claude/` para proyectos personales: plantillas de `CLAUDE.md`,
+  `AGENTS.md`, `settings.json` y `standard.json`, y rules planas con `paths` y
+  su conjunto en la cabecera (E-1).
+- 21 rules en seis conjuntos: `common` (2), `ux` (11), `vue` (5), `vuetify` (1),
+  `typescript` (1) y `playwright` (1) (E-13).
+- Skills `adopt`, `sync-rules`, `product`, `skin`, `card-levels`,
+  `review-screen` y `ship`, y hooks de formato y de lint que sólo actúan en
+  repos adoptados (E-11).
+- Presets de ESLint y Stylelint probados con ESLint 10, Stylelint 18 y
+  TypeScript 6.0.

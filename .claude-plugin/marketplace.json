@@ -1,0 +1,15 @@
+{
+  "name": "estilo",
+  "description": "Plugins personales de Carlos Arce.",
+  "owner": {
+    "name": "Carlos Arce"
+  },
+  "plugins": [
+    {
+      "name": "estilo",
+      "source": "./plugins/estilo",
+      "description": "Método y estilo de UI/UX: rules, skills y hooks para proyectos personales.",
+      "category": "development"
+    }
+  ]
+}

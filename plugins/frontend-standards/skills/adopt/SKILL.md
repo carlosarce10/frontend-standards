@@ -96,13 +96,22 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      no en el commit de la adopción. El preset pide
      stylelint-config-standard-scss 17 o posterior; con una anterior, propón
      subirla.
-   - Orden de imports: une `plugins` e `importOrder` de
-     `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js` a la configuración de
-     Prettier del proyecto; sin ella, cópialo como `prettier.config.js`. Desde
-     ahí `prettier --check` falla en cada archivo desordenado: propón un cambio
-     que sólo toca los imports del código fuente (`npx prettier --write` sobre
-     esas carpetas), con su propio commit después de pagar la deuda (ver
-     «Commits»), y córrelo sólo con confirmación.
+   - Prettier y el orden de imports (E-27). Primero `.prettierignore` (créalo
+     si no existe): `.claude/rules/`, porque las rules base llegan tal cual y,
+     formateadas con el estilo del proyecto, `sync-rules` las vería cambiadas
+     en cada sincronización (las propias quedan también sin formatear), y lo
+     generado que nadie edita a mano, como los tipos sacados de un contrato.
+   - Con configuración de Prettier, únele `plugins` e `importOrder` de
+     `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js`. Sin ella, con
+     Prettier ya instalado y el `.prettierignore` escrito, corre
+     `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/prettier-style.mjs"`: da
+     `semi`, `singleQuote` y `printWidth` del estilo que ya tiene el código, la
+     combinación que menos archivos cambia. Enseña sus `candidatos` y escribe
+     `prettier.config.js` con esos tres, más `plugins` e `importOrder`.
+   - Desde ahí `npx prettier --check .` marca cada archivo con otro formato o
+     con los imports desordenados. El formateo va en su propio commit, después
+     de pagar la deuda (ver «Commits»): `npx prettier --write` con la lista
+     que da `--check`, y sólo con confirmación.
    - Código muerto: knip da por archivos sin uso los hooks propios de
      `.claude/hooks/`. Si el proyecto los tiene y no tiene configuración de
      knip (`proyecto.lint.knip`), copia `${CLAUDE_PLUGIN_ROOT}/presets/knip.json`;
@@ -149,9 +158,15 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
     entera, sin los dos pasos de Playwright si el proyecto no lo usa.
 12. **Lo que sigue.** Si faltan `PRODUCT.md` o `DESIGN.md`, propón
     `/frontend-standards:product` y después `/frontend-standards:skin`. Si el
-    proyecto ya tiene hooks propios de Claude que formatean o lintean, propón
-    apagar en `comprobaciones` los del plugin que repiten (`formato`, `lint`,
-    `typecheck`).
+    proyecto ya tiene hooks propios de Claude que formatean, lintean o
+    comprueban tipos, compara cada uno con el del plugin (E-28). En
+    `comprobaciones` (`formato`, `lint`, `typecheck`) se apaga sólo lo que el
+    propio corre con las mismas opciones: Prettier al editar; para `lint`, las
+    dos cosas que apaga, oxlint con `--type-aware` y `--deny-warnings` (o
+    ESLint con `--max-warnings 0`) y Stylelint con `--max-warnings 0`;
+    `npm run typecheck`. Si el propio corre menos, el del plugin se queda
+    encendido y lo dices en el reporte: al cerrar bloquean los dos, y un mismo
+    hallazgo puede salir dos veces.
 
 ## Commits
 

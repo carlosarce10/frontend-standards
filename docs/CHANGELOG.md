@@ -99,6 +99,12 @@ Una entrada por versión del plugin, la más reciente arriba.
   gana `CONFIG.bemit`; los hooks propios de `.claude/hooks/` pueden usar
   `console` en oxlint y las globales de Node en ESLint, y `presets/knip.json`
   los declara. `adopt` dice cómo saber si el plugin está en GitHub.
+- Un proyecto sin Prettier recibe su configuración del estilo que ya tiene el
+  código (E-27): `semi`, `singleQuote` y `printWidth`, la combinación que menos
+  archivos cambia (`skills/adopt/prettier-style.mjs`). `.claude/rules/` va en
+  `.prettierignore` y `sync-rules` ya no formatea las rules.
+- `adopt` propone apagar un hook del plugin sólo si el propio del proyecto
+  corre lo mismo, con las mismas opciones (E-28).
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

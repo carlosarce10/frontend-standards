@@ -47,8 +47,10 @@ project`) no se tocan.
    `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`
    (con `--borrar-sobrantes` sólo si se acordó). Sube la `version` de
    `.claude/standard.json` a la de la base.
-6. Formatea sólo lo que cambió:
-   `npx prettier --write .claude/rules/<archivos> .claude/standard.json`.
+6. Formatea `.claude/standard.json` si cambió:
+   `npx prettier --write .claude/standard.json`. Las rules no: llegan tal cual
+   de la base (E-27). Si `.claude/rules/` no está en `.prettierignore`, propón
+   añadirlo.
 7. Verifica como el CI del proyecto:
    - `test "$(wc -l < CLAUDE.md)" -le 200`;
    - cada `.claude/rules/*.md` con `paths:` en sus primeras 20 líneas;
@@ -60,5 +62,7 @@ project`) no se tocan.
 
 - Editar en el proyecto una rule que viene de la base: el cambio se pierde en la
   siguiente sincronización. Se cambia en `rules/base/` del plugin.
+- Formatear las rules base con el Prettier del proyecto: la siguiente
+  sincronización las vería distintas de la base.
 - Sincronizar en un repo sin `.claude/standard.json` de este estándar.
 - Borrar una rule sin preguntar.

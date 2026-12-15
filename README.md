@@ -52,7 +52,9 @@ El núcleo (rules, skills, hooks, plantillas y los presets de Stylelint y de
 orden de imports) no depende
 de ningún framework. Lo que sí depende de uno vive en `stacks/<stack>/`, y `adopt`
 corre `detect.mjs` para saber qué stack es el proyecto, qué conjuntos lleva y
-qué tiene ya (linters, gestor de hooks de git y los nombres de sus scripts).
+qué tiene ya (linters, gestor de hooks de git y los nombres de sus scripts). En
+un proyecto sin Prettier, `prettier-style.mjs` saca su configuración del estilo
+que ya tiene el código (E-27).
 
 | Stack   | Se reconoce por | Conjuntos que añade                                                      | Linter             |
 | ------- | --------------- | ------------------------------------------------------------------------ | ------------------ |
@@ -94,8 +96,9 @@ posterior en el `PATH`, y usan el Prettier, el oxlint o el ESLint, el Stylelint
 y el script `typecheck` de cada proyecto; lo que un proyecto no tenga instalado
 o configurado, se salta. El hook de cierre tiene un solo plazo para todo: lo que
 no cabe no bloquea, se avisa y queda para el CI. Un proyecto con hooks propios
-apaga los que repiten con `"comprobaciones"` en su `standard.json` (`formato`,
-`lint` o `typecheck` en `false`).
+que corren lo mismo, con las mismas opciones, apaga los del plugin con
+`"comprobaciones"` en su `standard.json` (`formato`, `lint` o `typecheck` en
+`false`); si los suyos corren menos, los del plugin se quedan (E-28).
 
 ## Usarlo en un proyecto
 

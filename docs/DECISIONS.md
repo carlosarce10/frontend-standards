@@ -223,6 +223,8 @@ install` instala para el usuario si no se le da `--scope`.
   TypeScript, y en Vue ya está ESLint); subir el `timeout` del Stop, que sólo
   alarga la espera de cada respuesta.
 - **Amplía E-11.**
+- **Precisada por E-28:** un hook propio apaga sólo lo que corre igual que el
+  del plugin.
 
 ## E-18 · BEMIT: ITCSS en la hoja global y BEM con el prefijo de su capa
 
@@ -430,3 +432,48 @@ install` instala para el usuario si no se le da `--scope`.
 - **Descartado:** apagar también BEM, `#id` y `!important` sin `bemit`, que no
   dependen de Sass y valen en CSS plano; repetir en `knip.json` las entradas
   por defecto de knip, que avisa de cada patrón sin coincidencias.
+
+## E-27 · Prettier con el estilo del código, y las rules base fuera de Prettier
+
+- **Fecha:** 2026-12-15
+- **Decisión:** un proyecto sin configuración de Prettier la recibe con
+  `semi`, `singleQuote` y `printWidth` (80, 100 o 120) del estilo que ya
+  tiene: `skills/adopt/prettier-style.mjs` prueba las doce combinaciones con el
+  Prettier del proyecto, sobre los mismos archivos que `prettier --check .`, y
+  se queda con la que menos archivos cambia; con empate, la de Prettier por
+  defecto. `.claude/rules/` va en `.prettierignore`, y `sync-rules` ya no
+  formatea las rules que trae.
+- **Por qué:** en el piloto, el primer `prettier --write` a 80 columnas cambió
+  31 archivos (+504/−134), casi todo por partir líneas, y la sesión eligió el
+  ancho probando a mano 80 y 100. Sobre el mismo `main`, con el
+  `.prettierignore` de la adopción, el script elige 120: 17 archivos, frente a
+  29 a 100 y 41 a 80 (sin contar el orden de imports).
+  Y las rules base formateadas con el estilo del proyecto (sin punto y coma en
+  sus ejemplos) dejan de ser iguales a la base: `sync.mjs` compara el
+  contenido y las daría por actualizadas en cada sincronización.
+- **Descartado:** los valores por defecto de Prettier, que cambian casi todo el
+  repo sin motivo; medir más opciones (`trailingComma`, `arrowParens`…), que
+  multiplican las combinaciones para cambios menores; ignorar sólo las rules de
+  la base, que se copian planas a la misma carpeta que las propias y no se
+  distinguen por la ruta.
+- **Consecuencia:** las rules propias de `.claude/rules/` tampoco se formatean.
+
+## E-28 · Un hook propio apaga el del plugin sólo si corre lo mismo
+
+- **Fecha:** 2026-12-15
+- **Decisión:** `adopt` (paso 12) propone apagar `formato`, `lint` o
+  `typecheck` en `comprobaciones` sólo si el hook propio del proyecto corre lo
+  mismo que el del plugin, con las mismas opciones: Prettier al editar; para
+  `lint`, que apaga el linter y Stylelint, oxlint con `--type-aware` y
+  `--deny-warnings` (o ESLint con `--max-warnings 0`) y Stylelint con
+  `--max-warnings 0`; `npm run typecheck`. Si corre menos, el del plugin se
+  queda encendido.
+- **Por qué:** en el piloto, el hook propio corría oxlint sin las reglas con
+  tipos ni `--deny-warnings` y veía 8 de los 11 hallazgos de `npm run lint`:
+  apagar el del plugin dejaba pasar los otros 3 hasta el CI.
+- **Descartado:** apagar el del plugin siempre que el proyecto tenga un hook que
+  lintea, como se proponía desde E-17; comparar los comandos en `detect.mjs`:
+  los hooks propios son scripts, y lo que corren no se lee con fiabilidad sin
+  ejecutarlos.
+- **Consecuencia:** con los dos encendidos, al cerrar bloquean los dos y un
+  mismo hallazgo puede salir dos veces. Se acepta: es ruido, no un hueco.

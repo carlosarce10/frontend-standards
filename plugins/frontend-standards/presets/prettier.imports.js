@@ -1,8 +1,9 @@
 // Orden de imports de frontend-standards, para unir a la configuración de
 // Prettier del proyecto: se copian `plugins` e `importOrder`, sin tocar lo demás.
-// Si el proyecto no tiene configuración de Prettier, se copia entero como
-// `prettier.config.js`. No se llama así aquí: Prettier lo tomaría como la
-// configuración de esta carpeta.
+// Si el proyecto no tiene configuración de Prettier, va a un
+// `prettier.config.js` nuevo junto con `semi`, `singleQuote` y `printWidth` del
+// estilo que ya tiene el código (skills/adopt/prettier-style.mjs, E-27). No se
+// llama así aquí: Prettier lo tomaría como la configuración de esta carpeta.
 //
 // Necesita @ianvs/prettier-plugin-sort-imports. En archivos .vue usa además
 // @vue/compiler-sfc, que ya llega con vue; sólo un gestor que no eleva
@@ -15,9 +16,9 @@
 // repetidos de un mismo archivo; no se configura. Un import sin nombres (`import './main.scss'`) no se mueve y los demás no lo
 // cruzan: su orden puede importar.
 //
-// Al adoptarlo, el primer `prettier --check` falla en cada archivo desordenado:
-// el reordenado va en un cambio que sólo toca los imports, antes de cualquier
-// otro.
+// Al adoptarlo, el primer `prettier --check` falla en cada archivo desordenado
+// o con otro formato: el formateo va en un commit que sólo formatea, después de
+// pagar la deuda de lint (E-25).
 
 /** @type {import('prettier').Config} */
 export default {

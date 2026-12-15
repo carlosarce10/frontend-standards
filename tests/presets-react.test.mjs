@@ -28,6 +28,9 @@ let work;
 let result;
 let byFile;
 
+// Un hook propio del proyecto: `npm run lint`, sin rutas, también lo revisa.
+const HOOK = '.claude/hooks/report.mjs';
+
 const codesOf = (rel) => byFile.get(rel) ?? [];
 const has = (rel, codes) => {
   const found = new Set(codesOf(rel));
@@ -46,7 +49,7 @@ before(() => {
   );
   const run = spawnSync(
     OXLINT,
-    ['--type-aware', '-f', 'json', 'src', 'vite.config.ts'],
+    ['--type-aware', '-f', 'json', 'src', 'vite.config.ts', HOOK],
     { cwd: work, encoding: 'utf8' },
   );
   result = JSON.parse(run.stdout);
@@ -65,8 +68,8 @@ after(() => {
 
 test('oxlint: revisa todo el proyecto de prueba', needsDeps, () => {
   const files = fs.readdirSync(path.join(FIXTURE, 'src'), { recursive: true });
-  const count = files.filter((f) => /\.tsx?$/.test(f)).length + 1;
-  assert.equal(result.number_of_files, count, 'src y vite.config.ts');
+  const count = files.filter((f) => /\.tsx?$/.test(f)).length + 2;
+  assert.equal(result.number_of_files, count, 'src, vite.config.ts y el hook');
 });
 
 test('oxlint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
@@ -84,6 +87,8 @@ test('oxlint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
     'src/features/orders/OrdersPage.test.tsx',
     // Un re-export con nombre: oxlint no lo ve, lo dice code.md.
     'src/features/orders/reexport.ts',
+    // Un hook propio escribe en la consola.
+    HOOK,
   ]) {
     assert.deepEqual(codesOf(rel), [], rel);
   }

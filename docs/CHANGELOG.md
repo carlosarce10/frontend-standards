@@ -86,6 +86,16 @@ Una entrada por versión del plugin, la más reciente arriba.
   base y anota cada diferencia en `docs/DECISIONS.md`, y `sync-rules` repite la
   comparación con cada rule nueva o actualizada. `sync-rules` también propone
   los conjuntos que `detect.mjs` da y el proyecto no declara.
+- La adopción no deja en rojo lo que estaba en verde (E-25): `adopt` anota qué
+  pasa antes de empezar, mide la línea base con los presets ya aplicados y paga
+  la deuda nueva en la misma rama, antes de integrar, con los commits en orden
+  (adopción, deuda, formateo y pre-commit nuevo).
+- Lo de una herramienta, sólo si el proyecto la tiene (E-26): `detect.mjs` da
+  los permisos, los scripts y el `verify` del paquete sin lo de Playwright,
+  Vitest o husky cuando faltan, y el pre-commit aparte. El preset de Stylelint
+  gana `CONFIG.bemit`; los hooks propios de `.claude/hooks/` pueden usar
+  `console` en oxlint y las globales de Node en ESLint, y `presets/knip.json`
+  los declara. `adopt` dice cómo saber si el plugin está en GitHub.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

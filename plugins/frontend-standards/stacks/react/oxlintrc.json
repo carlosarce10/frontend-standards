@@ -101,7 +101,8 @@
         "e2e/**",
         "src/test/**",
         "src/mocks/**",
-        "scripts/**"
+        "scripts/**",
+        ".claude/hooks/**"
       ],
       "rules": {
         "no-console": "off",

@@ -10,6 +10,11 @@
 // stylelint-config-recommended-vue postcss-html
 
 const CONFIG = {
+  // El proyecto adopta el conjunto `bemit` (con Sass): la hoja global lleva el
+  // prefijo de su capa y los anchos de un @media viven en los mixins de tools/.
+  // Sin él no hay capas ni mixins que pedir; BEM, sin #id y sin !important
+  // siguen.
+  bemit: true,
   // La hoja global (ITCSS): toda clase que define lleva el prefijo de su capa.
   globalSheets: ['src/assets/styles/**/*.scss'],
   // Hojas que definen los tokens: ahí sí van valores literales.
@@ -126,13 +131,15 @@ export default {
     // ── Puntos de quiebre (responsive.md) ─────────────────────────────────
     // Fuera de tools/ no hay anchos que escribir: la notación sólo cuenta allí.
     'media-feature-range-notation': null,
-    'media-feature-name-disallowed-list': [
-      [SIZE_FEATURES],
-      {
-        message:
-          'Un punto de quiebre va con un mixin de tools (`@include from(md)`), no con un ancho en el @media.',
-      },
-    ],
+    ...(CONFIG.bemit && {
+      'media-feature-name-disallowed-list': [
+        [SIZE_FEATURES],
+        {
+          message:
+            'Un punto de quiebre va con un mixin de tools (`@include from(md)`), no con un ancho en el @media.',
+        },
+      ],
+    }),
     // :global() es de <style scoped> y de CSS Modules; :deep() y :slotted(),
     // sólo de Vue.
     'selector-pseudo-class-no-unknown': [
@@ -178,39 +185,47 @@ export default {
       files: CONFIG.typographySheets,
       rules: { 'property-disallowed-list': null },
     },
-    {
-      files: CONFIG.globalSheets,
-      rules: {
-        'scss/selector-class-pattern': [
-          PREFIXED,
+    ...(CONFIG.bemit
+      ? [
           {
-            resolveNestedSelectors: true,
-            message:
-              'En la hoja global, toda clase lleva el prefijo de su capa (o-, l-, c-, u-) o es de estado (is-, has-), en BEM y sin elementos de elementos.',
+            files: CONFIG.globalSheets,
+            rules: {
+              'scss/selector-class-pattern': [
+                PREFIXED,
+                {
+                  resolveNestedSelectors: true,
+                  message:
+                    'En la hoja global, toda clase lleva el prefijo de su capa (o-, l-, c-, u-) o es de estado (is-, has-), en BEM y sin elementos de elementos.',
+                },
+              ],
+            },
           },
-        ],
-      },
-    },
+        ]
+      : []),
     {
       files: CONFIG.utilitySheets,
       rules: { 'declaration-no-important': null },
     },
-    {
-      files: CONFIG.toolsSheets,
-      rules: {
-        // Con min-/max- y no con rangos (`width <= 600px`), para que mobileFirst
-        // pueda distinguir uno de otro.
-        'media-feature-range-notation': 'prefix',
-        'media-feature-name-disallowed-list': CONFIG.mobileFirst
-          ? [
-              ['max-width', 'max-height', 'width', 'height'],
-              {
-                message:
-                  'Teléfono primero: los mixins suman desde un ancho con (min-width: …).',
-              },
-            ]
-          : null,
-      },
-    },
+    ...(CONFIG.bemit
+      ? [
+          {
+            files: CONFIG.toolsSheets,
+            rules: {
+              // Con min-/max- y no con rangos (`width <= 600px`), para que
+              // mobileFirst pueda distinguir uno de otro.
+              'media-feature-range-notation': 'prefix',
+              'media-feature-name-disallowed-list': CONFIG.mobileFirst
+                ? [
+                    ['max-width', 'max-height', 'width', 'height'],
+                    {
+                      message:
+                        'Teléfono primero: los mixins suman desde un ancho con (min-width: …).',
+                    },
+                  ]
+                : null,
+            },
+          },
+        ]
+      : []),
   ],
 };

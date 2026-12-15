@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Lee un proyecto y dice qué toma del plugin: su stack (un paquete de
-// stacks/), los conjuntos de rules, la configuración de Stylelint y lo que el
-// proyecto ya tiene (linters, gestor de hooks de git y los nombres reales de
-// sus scripts). `adopt` sigue esta salida en vez de suponerla. No escribe nada.
+// stacks/), los conjuntos de rules, la configuración de Stylelint, los scripts,
+// dependencias y permisos que le tocan, y lo que el proyecto ya tiene (linters,
+// gestor de hooks de git y los nombres reales de sus scripts). Un script o un
+// permiso de una herramienta sólo sale si el proyecto la tiene o la instala la
+// adopción. `adopt` sigue esta salida en vez de suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
@@ -18,6 +20,13 @@ export const PLUGIN = path.resolve(HERE, '../..');
 export class DetectError extends Error {}
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+// Permisos de una herramienta, por el nombre de su paquete.
+const PERMISOS = readJson(path.join(HERE, 'permisos.json'));
+
+// El nombre de un paquete en una línea de dependencias del paquete del stack:
+// `oxlint@1.98.0`, `typescript@>=5.9 <6.1`, `@scope/nombre@^1`.
+const packageName = (spec) => spec.match(/^@?[^@\s]+/)[0];
 
 /** Los paquetes de stacks/, con su carpeta. */
 export function stacks(plugin = PLUGIN) {
@@ -46,6 +55,7 @@ const CONFIGS = {
   oxlint: /^(?:\.oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s)$/,
   stylelint:
     /^(?:stylelint\.config\.[cm]?js|\.stylelintrc(?:\.(?:json|ya?ml|[cm]?js))?)$/,
+  knip: /^\.?knip(?:\.config)?\.(?:jsonc?|[cm]?[jt]s)$/,
 };
 
 // Qué herramienta corre cada script, por su comando.
@@ -106,41 +116,97 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
       files.find((f) => re.test(f)) ?? null,
     ]),
   );
+  const projectScripts = manifest.scripts ?? {};
   const scripts = Object.fromEntries(
     Object.entries(TOOLS).map(([kind, re]) => {
-      const found = Object.entries(manifest.scripts ?? {}).filter(
-        ([, command]) => re.test(command),
+      const found = Object.entries(projectScripts).filter(([, command]) =>
+        re.test(command),
       );
       // Un build que también corre `tsc` no es el script de tipos si hay otro.
       const plain = found.filter(([, command]) => !/\bbuild\b/.test(command));
       return [kind, (plain.length ? plain : found).map(([name]) => name)];
     }),
   );
+  const hooksDeGit = gitHooks(proyecto, deps);
 
-  const rel = (file) => path.relative(plugin, path.join(stack.dir, file));
+  const paquete = stack && packageOf(stack, plugin, projectScripts, hooksDeGit);
+  // Lo que la adopción instala cuenta como presente.
+  const tools = new Set([
+    ...deps,
+    ...(paquete?.dependencias ?? []).map(packageName),
+  ]);
+  if (paquete) {
+    paquete.scripts = resolveScripts(paquete.scripts, tools, projectScripts);
+  }
+
+  const permisos = { allow: [...(stack?.permisos ?? [])], deny: [] };
+  for (const [tool, { allow = [], deny = [] }] of Object.entries(PERMISOS)) {
+    if (!tools.has(tool)) continue;
+    permisos.allow.push(...allow);
+    permisos.deny.push(...deny);
+  }
+
   return {
     stack: stack?.stack ?? null,
     conjuntos,
-    stylelint: stack
-      ? Object.fromEntries(
-          Object.entries(stack.stylelint).map(([k, v]) => [
-            k,
-            resolve(v, deps),
-          ]),
-        )
-      : { vue: false, themeTriplets: false, vendorClasses: [] },
-    paquete: stack
-      ? {
-          lint: stack.lint,
-          copia: stack.copia.map((c) => ({ de: rel(c.de), a: c.a })),
-          scripts: rel(stack.scripts),
-          claude: rel(stack.claude),
-          permisos: stack.permisos,
-        }
-      : null,
-    proyecto: { lint, hooksDeGit: gitHooks(proyecto, deps), scripts },
+    stylelint: {
+      ...(stack
+        ? Object.fromEntries(
+            Object.entries(stack.stylelint).map(([k, v]) => [
+              k,
+              resolve(v, deps),
+            ]),
+          )
+        : { vue: false, themeTriplets: false, vendorClasses: [] }),
+      // Los prefijos de capa y los puntos de quiebre en mixins son de `bemit`.
+      bemit: conjuntos.includes('bemit'),
+    },
+    paquete,
+    permisos,
+    proyecto: { lint, hooksDeGit, scripts },
     avisos,
   };
+}
+
+/**
+ * El paquete del stack con sus scripts sin resolver todavía. El pre-commit
+ * (`prepare` y `lint-staged`) va aparte: entra en el último commit de la
+ * adopción, con la deuda pagada (E-25). Con lefthook, ni husky ni lint-staged:
+ * el proyecto ya tiene su gestor de hooks de git.
+ */
+function packageOf(stack, plugin, projectScripts, hooksDeGit) {
+  const rel = (file) => path.relative(plugin, path.join(stack.dir, file));
+  const pkg = readJson(path.join(stack.dir, stack.scripts));
+  const own = hooksDeGit === 'lefthook';
+  const { prepare, ...scripts } = pkg.scripts;
+  return {
+    lint: stack.lint,
+    copia: stack.copia.map((c) => ({ de: rel(c.de), a: c.a })),
+    claude: rel(stack.claude),
+    scripts: { scripts, verify: pkg.verify },
+    preCommit: own ? null : { prepare, 'lint-staged': pkg['lint-staged'] },
+    dependencias: pkg.devDependencies.filter(
+      (d) => !own || !['husky', 'lint-staged'].includes(packageName(d)),
+    ),
+  };
+}
+
+/**
+ * Los scripts del paquete sin los de herramientas que no habrá (`{ "si": … }`)
+ * y `verify` encadenando sólo los pasos que existen, en el paquete o en el
+ * proyecto (el `build` es del proyecto).
+ */
+function resolveScripts({ scripts, verify }, tools, projectScripts) {
+  const out = {};
+  for (const [name, value] of Object.entries(scripts)) {
+    if (typeof value === 'string') out[name] = value;
+    else if (tools.has(value.si)) out[name] = value.valor;
+  }
+  out.verify = verify
+    .filter((name) => name in out || name in projectScripts)
+    .map((name) => `npm run ${name}`)
+    .join(' && ');
+  return out;
 }
 
 function main() {

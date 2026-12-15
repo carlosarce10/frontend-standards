@@ -1,0 +1,11 @@
+{
+  "stylelint": { "allow": ["Bash(npx stylelint *)"] },
+  "vitest": { "allow": ["Bash(npx vitest run *)"] },
+  "@playwright/test": {
+    "allow": ["Bash(npm run test:e2e)"],
+    "deny": [
+      "Bash(npx playwright codegen*)",
+      "Bash(npx playwright show-report*)"
+    ]
+  }
+}

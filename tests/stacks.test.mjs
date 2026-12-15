@@ -67,6 +67,13 @@ test('cada stack.json apunta a conjuntos y archivos que existen', () => {
       ['themeTriplets', 'vendorClasses', 'vue'],
       `${s.stack}: stylelint`,
     );
+    // Cada paso de verify es un script del paquete, salvo el build del proyecto.
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(s.dir, s.scripts), 'utf8'),
+    );
+    for (const step of pkg.verify) {
+      assert.ok(step === 'build' || step in pkg.scripts, `${s.stack}: ${step}`);
+    }
   }
 });
 
@@ -117,11 +124,12 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
       devDependencies: {
         typescript: '~6.0.0',
         sass: '^1.90.0',
+        vitest: '^5.1.0',
         '@playwright/test': '^1.66.0',
         husky: '^9.0.0',
       },
     },
-    { 'eslint.config.js': '', 'stylelint.config.js': '' },
+    { 'eslint.config.js': '', 'stylelint.config.js': '', 'knip.json': '{}' },
   );
   const r = detect({ proyecto });
   assert.equal(r.stack, 'vue');
@@ -138,16 +146,46 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
     vue: true,
     themeTriplets: true,
     vendorClasses: ['v-'],
+    bemit: true,
   });
   assert.equal(r.paquete.lint, 'eslint');
   assert.deepEqual(r.paquete.copia, [
     { de: 'stacks/vue/eslint.config.js', a: 'eslint.config.js' },
   ]);
+  assert.equal(r.paquete.scripts.test, 'vitest run');
+  assert.equal(
+    r.paquete.scripts['test:e2e'],
+    'npm run build:e2e && playwright test',
+  );
+  assert.ok(r.paquete.scripts['build:e2e']);
+  assert.equal(
+    r.paquete.scripts.verify,
+    'npm run format:check && npm run lint && npm run lint:styles && npm run typecheck && npm run test && npm run build && npm run test:e2e',
+  );
+  // El pre-commit va aparte de los scripts: entra en el último commit (E-25).
+  assert.ok(!('prepare' in r.paquete.scripts), 'prepare fuera de scripts');
+  assert.equal(r.paquete.preCommit.prepare, 'husky');
+  assert.ok(r.paquete.preCommit['lint-staged']['*.vue']);
+  assert.ok(r.paquete.dependencias.includes('lint-staged'));
+  assert.deepEqual(r.permisos, {
+    allow: [
+      'Bash(npx eslint *)',
+      'Bash(npx vue-tsc *)',
+      'Bash(npx stylelint *)',
+      'Bash(npx vitest run *)',
+      'Bash(npm run test:e2e)',
+    ],
+    deny: [
+      'Bash(npx playwright codegen*)',
+      'Bash(npx playwright show-report*)',
+    ],
+  });
   assert.equal(r.proyecto.hooksDeGit, 'husky');
   assert.deepEqual(r.proyecto.lint, {
     eslint: 'eslint.config.js',
     oxlint: null,
     stylelint: 'stylelint.config.js',
+    knip: 'knip.json',
   });
   assert.deepEqual(r.proyecto.scripts, {
     lint: ['lint'],
@@ -166,6 +204,7 @@ test('Vue sin Vuetify ni Sass no trae sus conjuntos, tripletes ni clases', () =>
     vue: true,
     themeTriplets: false,
     vendorClasses: [],
+    bemit: false,
   });
 });
 
@@ -212,6 +251,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     vue: false,
     themeTriplets: false,
     vendorClasses: [],
+    bemit: true,
   });
   assert.equal(r.paquete.lint, 'oxlint');
   assert.equal(r.proyecto.hooksDeGit, 'lefthook');
@@ -219,6 +259,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     eslint: null,
     oxlint: '.oxlintrc.json',
     stylelint: 'stylelint.config.mjs',
+    knip: null,
   });
   assert.deepEqual(r.proyecto.scripts, {
     lint: ['lint:js'],
@@ -226,6 +267,47 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     tipos: ['typecheck'],
     muerto: ['lint:dead'],
   });
+});
+
+test('sin Playwright ni Vitest, ni sus scripts, ni sus pasos de verify, ni sus permisos', () => {
+  project({
+    scripts: { build: 'tsc -b && vite build' },
+    dependencies: { react: '^19.3.0' },
+  });
+  const r = detect({ proyecto });
+  for (const script of ['test', 'test:e2e', 'build:e2e']) {
+    assert.ok(!(script in r.paquete.scripts), script);
+  }
+  assert.equal(
+    r.paquete.scripts.verify,
+    'npm run format:check && npm run lint && npm run lint:styles && npm run typecheck && npm run build',
+  );
+  // Stylelint lo instala la adopción (está en las dependencias del paquete).
+  assert.deepEqual(r.permisos, {
+    allow: ['Bash(npx oxlint*)', 'Bash(npx tsc *)', 'Bash(npx stylelint *)'],
+    deny: [],
+  });
+});
+
+test('un script test propio entra en verify aunque no sea Vitest', () => {
+  project({
+    scripts: { test: 'jest', build: 'vite build' },
+    dependencies: { react: '^19.3.0' },
+  });
+  const r = detect({ proyecto });
+  assert.ok(!('test' in r.paquete.scripts), 'no se propone el de Vitest');
+  assert.match(r.paquete.scripts.verify, /npm run test && npm run build$/);
+});
+
+test('con lefthook, ni husky, ni lint-staged, ni prepare', () => {
+  project({ dependencies: { react: '^19.3.0' } }, { 'lefthook.yml': '' });
+  const r = detect({ proyecto });
+  assert.ok(!('prepare' in r.paquete.scripts));
+  assert.equal(r.paquete.preCommit, null);
+  assert.deepEqual(
+    r.paquete.dependencias.filter((d) => /^(husky|lint-staged)$/.test(d)),
+    [],
+  );
 });
 
 test('React sin React Hook Form ni React Aria no trae sus conjuntos', () => {
@@ -256,7 +338,9 @@ test('sin stack, o con dos, lo avisa y se queda en el núcleo', () => {
     vue: false,
     themeTriplets: false,
     vendorClasses: [],
+    bemit: false,
   });
+  assert.deepEqual(r.permisos, { allow: [], deny: [] }, 'sin Stylelint');
   assert.match(r.avisos.join(), /Ningún stack/);
 
   project({ dependencies: { vue: '^3.5.0', react: '^19.3.0' } });

@@ -372,3 +372,54 @@ install` instala para el usuario si no se le da `--scope`.
   rule es la más específica); una lista en `standard.json` de rules base que no
   se copian, que esconde la diferencia en vez de anotarla; editar la rule base
   en el proyecto, que se pierde en la siguiente sincronización.
+
+## E-25 · La adopción no deja en rojo lo que estaba en verde
+
+- **Fecha:** 2026-12-15
+- **Decisión:** `adopt` anota qué scripts pasan antes de tocar nada (paso 2) y
+  mide la línea base después de aplicar los presets (paso 10). Cada paso de
+  `verify` que estaba en verde, y cada uno nuevo, acaba en verde antes de
+  integrar: la deuda que sacan las reglas nuevas se paga en la misma rama, en
+  commits aparte. Orden: adopción, deuda, formateo y pre-commit nuevo; la rama
+  puede quedar en rojo entre uno y otro. Si la deuda de un script no cabe en un
+  cambio que se revise de una vez, `adopt` para y pregunta. Lo que ya estaba en
+  rojo y el código muerto van a `TECH-DEBT.md`.
+- **Por qué:** en el piloto React, `npm run lint` pasó de 0 a 11 hallazgos con
+  el preset. El CI saldría en rojo en el siguiente push, el hook de cierre del
+  proyecto bloqueaba cada turno y el pre-commit, al activarse, rechazaba el
+  propio commit de la adopción. La línea base, medida antes de aplicar el
+  preset, daba 0. El formateo va después de la deuda porque un pre-commit que
+  ya existía revisa con las reglas nuevas cada archivo que toca, y el
+  pre-commit nuevo va al final porque con la deuda pendiente rechazaría esos
+  commits.
+- **Descartado:** dejar fuera de `verify`, del CI y del pre-commit cada script
+  que la línea base deja en rojo hasta que llegue a cero, como knip: la deuda
+  vive sin nada que la frene y `verify` cambia de un proyecto a otro. Pagarla
+  en el commit de la adopción, que mezcla configuración y código en un diff.
+- **Consecuencia:** un proyecto con mucha deuda, como las clases sin prefijo de
+  una hoja global, no integra la adopción hasta pagarla, salvo que la persona
+  decida otra cosa cuando `adopt` pregunta.
+
+## E-26 · Lo de una herramienta o un conjunto, sólo si el proyecto lo tiene
+
+- **Fecha:** 2026-12-15
+- **Decisión:** `detect.mjs` da los permisos (`skills/adopt/permisos.json`),
+  los scripts y el `verify` del paquete del stack según las herramientas que el
+  proyecto tiene o que instala la adopción: sin Playwright no hay `test:e2e` ni
+  sus permisos; sin Vitest, ni su `test` ni `npx vitest`; con lefthook, ni
+  husky ni lint-staged. El preset de Stylelint gana `CONFIG.bemit`: sin el
+  conjunto `bemit` no pide prefijos de capa ni anchos sólo en mixins. Los
+  hooks propios del proyecto (`.claude/hooks/**`) corren en Node: oxlint les
+  admite `console`, ESLint de Vue les da las globales de Node y
+  `presets/knip.json` los declara como entrada. El pre-commit (`prepare` y
+  `lint-staged`) sale de `detect.mjs` aparte de los scripts, para el último
+  commit (E-25).
+- **Por qué:** en el piloto, el borrador de `settings.json` traía permisos de
+  Playwright a un proyecto sin él, `verify` llamaba a `test:e2e`, Stylelint
+  sacó 45 errores de prefijos y uno de un ancho en un proyecto sin Sass, y
+  oxlint y knip marcaban los hooks propios del proyecto (ESLint de Vue marca
+  `process` en ellos). En `detect.mjs` queda
+  probado; en la prosa de `adopt` dependía de que la sesión lo notara.
+- **Descartado:** apagar también BEM, `#id` y `!important` sin `bemit`, que no
+  dependen de Sass y valen en CSS plano; repetir en `knip.json` las entradas
+  por defecto de knip, que avisa de cada patrón sin coincidencias.

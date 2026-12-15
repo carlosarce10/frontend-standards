@@ -41,7 +41,8 @@ project`) no se tocan.
      con las dos rules nombradas.
    - **Conjuntos nuevos:** corre `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs"`.
      Si da un conjunto que `reglas` no declara (el proyecto empezó a usar React
-     Hook Form o Sass, por ejemplo), propón añadirlo.
+     Hook Form o Sass, por ejemplo), propón añadirlo. Si es `bemit`, propón
+     también encender `CONFIG.bemit` en la configuración de Stylelint.
 5. Si todo está bien, aplica:
    `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`
    (con `--borrar-sobrantes` sólo si se acordó). Sube la `version` de

@@ -28,6 +28,8 @@ const PLAIN = {
 };
 let plainConfig;
 let plainByFile;
+// Y con el CONFIG por defecto, salvo un proyecto que no adopta `bemit`.
+let noBemitByFile;
 
 const byFile = (entries) => new Map(entries);
 const STYLES = 'src/assets/styles';
@@ -58,7 +60,8 @@ before(async () => {
     cwd: WORK,
     overrideConfigFile: path.join(WORK, 'eslint.config.js'),
   });
-  const eslintResults = await eslint.lintFiles(['src']);
+  // Los hooks propios del proyecto también: `eslint .` entra en `.claude/`.
+  const eslintResults = await eslint.lintFiles(['src', '.claude/hooks']);
   eslintByFile = byFile(
     eslintResults.map((r) => [
       path.relative(WORK, r.filePath).split(path.sep).join('/'),
@@ -92,6 +95,15 @@ before(async () => {
   );
   plainConfig = (await import(plainFile)).default;
   plainByFile = await lintStyles('src/**/*.scss', plainFile);
+
+  const noBemitFile = path.join(WORK, 'stylelint.nobemit.config.js');
+  fs.writeFileSync(
+    noBemitFile,
+    setConfig(fs.readFileSync(PRESETS['stylelint.config.js'], 'utf8'), {
+      bemit: false,
+    }),
+  );
+  noBemitByFile = await lintStyles('src/**/*.{scss,vue}', noBemitFile);
 });
 
 after(() => fs.rmSync(WORK, { recursive: true, force: true }));
@@ -106,6 +118,8 @@ test('ESLint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
     'src/plugins/http.ts',
     'src/shared/composables/useNotification.ts',
     'src/shared/utils/notify.ts',
+    // Un hook propio corre en Node.
+    '.claude/hooks/report.mjs',
   ]) {
     assert.deepEqual(eslintByFile.get(rel), [], rel);
   }
@@ -282,6 +296,35 @@ test('Stylelint: la hoja global pide el prefijo de su capa', needsDeps, () => {
     assert.ok(messages.includes(rule), `falta ${rule}`);
   }
 });
+
+test(
+  'Stylelint: sin CONFIG.bemit, ni prefijos de capa ni anchos en mixins; BEM, #id y !important siguen',
+  needsDeps,
+  () => {
+    const names = noBemitByFile.get(`${STYLES}/components/_bad-names.scss`);
+    assert.equal(
+      names.filter((r) => r === 'scss/selector-class-pattern').length,
+      2,
+      'el elemento con elementos, suelto y anidado; .card sin prefijo vale',
+    );
+    assert.ok(names.includes('selector-max-id'));
+    assert.ok(names.includes('declaration-no-important'));
+    for (const rel of [
+      `${STYLES}/components/_bad-names.scss`,
+      'src/modules/orders/components/BadLayout.vue',
+    ]) {
+      assert.ok(
+        !rulesOf(noBemitByFile, rel).has('media-feature-name-disallowed-list'),
+        `${rel}: sin mixins, un ancho en el @media vale`,
+      );
+    }
+    assert.deepEqual(
+      noBemitByFile.get(`${STYLES}/tools/_bad-media.scss`),
+      [],
+      'sin tools/, la notación del rango no cuenta',
+    );
+  },
+);
 
 test(
   'Stylelint: en un componente, BEM sin prefijo, pero sin !important ni anchos',

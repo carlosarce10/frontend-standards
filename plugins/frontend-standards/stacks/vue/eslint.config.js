@@ -200,7 +200,12 @@ export default defineConfigWithVueTs(
   },
   {
     name: 'frontend-standards/node',
-    files: ['*.config.{js,ts,mjs}', 'scripts/**', 'tests/e2e/**'],
+    files: [
+      '*.config.{js,ts,mjs}',
+      'scripts/**',
+      'tests/e2e/**',
+      '.claude/hooks/**',
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
 

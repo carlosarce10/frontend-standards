@@ -15,7 +15,7 @@ plugins/frontend-standards/
 ├── skills/<nombre>/SKILL.md      # una skill por carpeta, con sus scripts al lado
 ├── hooks/                        # hooks.json, format.mjs, verify.mjs, common.mjs
 ├── stacks/<stack>/               # stack.json, preset del linter, scripts y secciones de CLAUDE.md
-├── presets/                      # Stylelint y orden de imports, comunes a todos los stacks
+├── presets/                      # Stylelint, orden de imports y knip, comunes a todos los stacks
 └── templates/                    # lo que adopt copia a un proyecto, sin nada de un stack
 tests/                            # node:test; fixtures/ para los presets
 docs/                             # DECISIONS.md y CHANGELOG.md

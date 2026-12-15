@@ -63,8 +63,8 @@ tree, enumera lo que cambió y pregunta (`.claude/settings.json` lo pide para
 - **Trunk-based:** una rama corta desde `main` por cambio (`feat/`, `fix/`) y
   commits separados por tema. El pre-commit ({{husky y lint-staged, o
   lefthook: el que use el proyecto}}) formatea y lintea lo que entra; si falla,
-  se arregla la causa. Un commit que sólo reformatea va solo, con su SHA en
-  `.git-blame-ignore-revs`.
+  se arregla la causa. Un commit que sólo reformatea va solo, y su SHA entra en
+  `.git-blame-ignore-revs` en el commit siguiente.
 - **Integrar sin sorpresas:** `git merge --no-ff --no-commit <rama>` sobre `main`
   al día, con su entrada en `docs/CHANGELOG.md`; se verifica y se cierra con
   `merge: <qué>`. El paso a paso está en la skill `/frontend-standards:ship`.

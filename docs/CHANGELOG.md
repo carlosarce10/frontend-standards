@@ -89,10 +89,13 @@ Una entrada por versión del plugin, la más reciente arriba.
 - La adopción no deja en rojo lo que estaba en verde (E-25): `adopt` anota qué
   pasa antes de empezar, mide la línea base con los presets ya aplicados y paga
   la deuda nueva en la misma rama, antes de integrar, con los commits en orden
-  (adopción, deuda, formateo y pre-commit nuevo).
+  (adopción, deuda, formateo y pre-commit nuevo). `TECH-DEBT.md` lleva los
+  números desde el commit de la adopción, y su plantilla cuenta también los
+  archivos sin formato.
 - Lo de una herramienta, sólo si el proyecto la tiene (E-26): `detect.mjs` da
   los permisos, los scripts y el `verify` del paquete sin lo de Playwright,
-  Vitest o husky cuando faltan, y el pre-commit aparte. El preset de Stylelint
+  Vitest o husky cuando faltan, y el pre-commit aparte, con husky y
+  lint-staged, que se instalan con él. El preset de Stylelint
   gana `CONFIG.bemit`; los hooks propios de `.claude/hooks/` pueden usar
   `console` en oxlint y las globales de Node en ESLint, y `presets/knip.json`
   los declara. `adopt` dice cómo saber si el plugin está en GitHub.

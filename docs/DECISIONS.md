@@ -382,8 +382,11 @@ install` instala para el usuario si no se le da `--scope`.
   integrar: la deuda que sacan las reglas nuevas se paga en la misma rama, en
   commits aparte. Orden: adopción, deuda, formateo y pre-commit nuevo; la rama
   puede quedar en rojo entre uno y otro. Si la deuda de un script no cabe en un
-  cambio que se revise de una vez, `adopt` para y pregunta. Lo que ya estaba en
-  rojo y el código muerto van a `TECH-DEBT.md`.
+  cambio que se revise de una vez, `adopt` para y pregunta. `TECH-DEBT.md`
+  lleva los números de la línea base desde el commit de la adopción, y cada
+  commit de deuda baja el suyo; al integrar quedan lo que ya estaba en rojo y
+  el código muerto. El SHA del formateo entra en `.git-blame-ignore-revs` en el
+  commit siguiente.
 - **Por qué:** en el piloto React, `npm run lint` pasó de 0 a 11 hallazgos con
   el preset. El CI saldría en rojo en el siguiente push, el hook de cierre del
   proyecto bloqueaba cada turno y el pre-commit, al activarse, rechazaba el
@@ -391,7 +394,9 @@ install` instala para el usuario si no se le da `--scope`.
   preset, daba 0. El formateo va después de la deuda porque un pre-commit que
   ya existía revisa con las reglas nuevas cada archivo que toca, y el
   pre-commit nuevo va al final porque con la deuda pendiente rechazaría esos
-  commits.
+  commits. Probado a mano en el clon del piloto: seis commits en ese orden
+  dejan `verify` en verde, el último pasa por el pre-commit y el pre-commit
+  rechaza deuda nueva.
 - **Descartado:** dejar fuera de `verify`, del CI y del pre-commit cada script
   que la línea base deja en rojo hasta que llegue a cero, como knip: la deuda
   vive sin nada que la frene y `verify` cambia de un proyecto a otro. Pagarla
@@ -411,14 +416,16 @@ install` instala para el usuario si no se le da `--scope`.
   conjunto `bemit` no pide prefijos de capa ni anchos sólo en mixins. Los
   hooks propios del proyecto (`.claude/hooks/**`) corren en Node: oxlint les
   admite `console`, ESLint de Vue les da las globales de Node y
-  `presets/knip.json` los declara como entrada. El pre-commit (`prepare` y
-  `lint-staged`) sale de `detect.mjs` aparte de los scripts, para el último
-  commit (E-25).
+  `presets/knip.json` los declara como entrada. El pre-commit (`prepare`,
+  `lint-staged` y sus dependencias, husky y lint-staged) sale de `detect.mjs`
+  aparte de los scripts y de las demás dependencias, para el último commit
+  (E-25).
 - **Por qué:** en el piloto, el borrador de `settings.json` traía permisos de
   Playwright a un proyecto sin él, `verify` llamaba a `test:e2e`, Stylelint
   sacó 45 errores de prefijos y uno de un ancho en un proyecto sin Sass, y
   oxlint y knip marcaban los hooks propios del proyecto (ESLint de Vue marca
-  `process` en ellos). En `detect.mjs` queda
+  `process` en ellos). Instalados con lo demás, knip daba husky y lint-staged
+  por dependencias sin uso hasta el último commit. En `detect.mjs` queda
   probado; en la prosa de `adopt` dependía de que la sesión lo notara.
 - **Descartado:** apagar también BEM, `#id` y `!important` sin `bemit`, que no
   dependen de Sass y valen en CSS plano; repetir en `knip.json` las entradas

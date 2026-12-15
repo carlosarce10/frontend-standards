@@ -77,6 +77,29 @@ test('cada stack.json apunta a conjuntos y archivos que existen', () => {
   }
 });
 
+test('la plantilla de TECH-DEBT cuenta cada paso de verify que da hallazgos', () => {
+  // El commit de la adopción lleva los números de la línea base, también los
+  // de lo que se paga en la rama, y cada commit de deuda baja el suyo (E-25).
+  const template = fs.readFileSync(
+    path.join(PLUGIN, 'templates', 'docs', 'TECH-DEBT.md'),
+    'utf8',
+  );
+  // Las pruebas, el build y el E2E pasan o fallan: no cuentan hallazgos.
+  const passFail = ['test', 'build', 'test:e2e'];
+  for (const s of stacks()) {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(s.dir, s.scripts), 'utf8'),
+    );
+    const counted = pkg.verify.filter((step) => !passFail.includes(step));
+    for (const step of [...counted, 'lint:dead']) {
+      assert.ok(
+        template.includes(`\`npm run ${step}\``),
+        `${s.stack}: sin contador para ${step}`,
+      );
+    }
+  }
+});
+
 test('ningún conjunto es de dos stacks', () => {
   const seen = new Map();
   for (const s of stacks()) {
@@ -166,7 +189,14 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
   assert.ok(!('prepare' in r.paquete.scripts), 'prepare fuera de scripts');
   assert.equal(r.paquete.preCommit.prepare, 'husky');
   assert.ok(r.paquete.preCommit['lint-staged']['*.vue']);
-  assert.ok(r.paquete.dependencias.includes('lint-staged'));
+  // husky y lint-staged se instalan con el pre-commit y no antes: sin su
+  // configuración, knip los da por dependencias sin uso.
+  assert.deepEqual(r.paquete.preCommit.dependencias, ['husky', 'lint-staged']);
+  assert.deepEqual(
+    r.paquete.dependencias.filter((d) => /^(husky|lint-staged)$/.test(d)),
+    [],
+  );
+  assert.ok(r.paquete.dependencias.includes('knip'));
   assert.deepEqual(r.permisos, {
     allow: [
       'Bash(npx eslint *)',

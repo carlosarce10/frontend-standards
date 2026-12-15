@@ -11,6 +11,7 @@ comando, nunca se estiman.
 | Errores de tipos                                  | {{n}} | `npm run typecheck`                                           |
 | Errores del linter                                | {{n}} | `npm run lint`                                                |
 | Errores de Stylelint                              | {{n}} | `npm run lint:styles`                                         |
+| Archivos sin formato                              | {{n}} | `npm run format:check`                                        |
 | Código muerto: archivos, exports y dependencias   | {{n}} | `npm run lint:dead`                                           |
 | Excepciones `*-disable` del linter y de Stylelint | {{n}} | `grep -rE "(eslint\|oxlint\|stylelint)-disable" src \| wc -l` |
 

@@ -114,11 +114,15 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`).
      `detect.mjs` ya quitó los de herramientas que el proyecto no tiene (sin
      Playwright, `test:e2e`) y armó `verify` con los pasos que quedan.
-   - El pre-commit (`paquete.preCommit`: `prepare` y `lint-staged`) no entra
-     con los scripts. Sin gestor de hooks de git (`hooksDeGit`), se escribe al
-     final con `.husky/pre-commit`, con la deuda pagada (ver «Commits»); con
-     husky, propón lo que falte en el suyo, y con lefthook `detect.mjs` no trae
-     ni husky ni lint-staged.
+   - El pre-commit (`paquete.preCommit`: `prepare`, `lint-staged` y las
+     `dependencias` que lo corren) no entra con los scripts ni se instala
+     ahora. Sin gestor de hooks de git (`hooksDeGit`), se escribe e instala al
+     final con `.husky/pre-commit`, con la deuda pagada (ver «Commits»):
+     instalados antes, sin su configuración, knip da husky y lint-staged por
+     dependencias sin uso. Con husky, propón lo que falte en el suyo, también
+     al final: un `lint-staged` nuevo, con la deuda pendiente, rechazaría los
+     commits que la pagan. Con lefthook, `detect.mjs` no trae ni husky ni
+     lint-staged.
    - Lista las dependencias de `paquete.dependencias` que faltan e instálalas
      sólo con confirmación.
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
@@ -129,15 +133,16 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    se edita en el proyecto.
 10. **Línea base**, con lo que dejó el paso 8 y no con la configuración de
     antes. Corre cada paso de `verify` y el código muerto (`lint:dead`), con
-    sus nombres reales, y compáralos con lo que anotaste en el paso 2 (E-25):
+    sus nombres reales; compáralos con lo que anotaste en el paso 2 (E-25) y
+    pon el número de cada uno en `docs/TECH-DEBT.md`, con esos mismos nombres
+    en «Cómo se mide»:
     - **Lo que estaba en verde sigue en verde**, y un paso nuevo de `verify`
       también acaba en verde: la deuda que sacan las reglas nuevas se paga en
-      esta rama, en sus propios commits, antes de integrar (ver «Commits»). Si
-      la de un script no cabe en un cambio que se revise de una vez, para y
-      pregunta.
+      esta rama, en sus propios commits, que bajan su contador a cero antes de
+      integrar (ver «Commits»). Si la de un script no cabe en un cambio que se
+      revise de una vez, para y pregunta.
     - Lo que ya estaba en rojo, y el código muerto, que no entra en `verify`
-      hasta llegar a cero, van a `docs/TECH-DEBT.md` con sus números y con
-      esos mismos nombres en «Cómo se mide».
+      hasta llegar a cero, se quedan en `TECH-DEBT.md` con sus puntos abiertos.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de
     `${CLAUDE_PLUGIN_ROOT}/templates/ci.yml` que comprueban el tope de
     `CLAUDE.md` y los `paths` de las rules; si no tiene, propón la plantilla
@@ -156,15 +161,21 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
 (`/frontend-standards:ship`), en este orden:
 
 1. **La adopción:** configuración, rules, registros y scripts. Ni código
-   fuente ni el pre-commit nuevo.
+   fuente ni el pre-commit nuevo. `docs/TECH-DEBT.md` lleva los números del
+   paso 10, también los de lo que se paga en la rama.
 2. **La deuda:** un commit por cada script que el paso 10 dejó en rojo, hasta
-   dejarlo en verde.
-3. **El formateo**, si el paso 8 lo propuso: sólo formato, con su SHA en
-   `.git-blame-ignore-revs`. Va después de la deuda porque un pre-commit que ya
-   existía revisa con las reglas nuevas cada archivo que el formateo toca.
-4. **El pre-commit nuevo**, si el proyecto no tenía: `prepare`,
-   `.husky/pre-commit` y el bloque de `lint-staged`. Antes, con la deuda
-   pendiente, rechazaría los commits que tocan esos archivos.
+   dejarlo en verde. Cada uno baja su contador en `TECH-DEBT.md` y borra sus
+   puntos abiertos.
+3. **El formateo**, si el paso 8 lo propuso: sólo formato, y su contador a
+   cero. Su SHA entra en `.git-blame-ignore-revs` en un commit aparte, justo
+   después: un commit no puede llevar su propio SHA. Va después de la deuda
+   porque un pre-commit que ya existía revisa con las reglas nuevas cada
+   archivo que el formateo toca.
+4. **El pre-commit nuevo**, si el proyecto no tenía, o lo que le falte al suyo
+   de husky: `prepare`, `.husky/pre-commit`, el bloque de `lint-staged` y sus
+   dependencias, que se instalan en este commit. Antes, con la deuda
+   pendiente, rechazaría los commits que tocan esos archivos. Comprueba que
+   este commit pase por él.
 
 ## Reporte
 

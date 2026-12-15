@@ -168,26 +168,35 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
   };
 }
 
+// Lo que corre el pre-commit: se instala con él y no con lo demás.
+const PRE_COMMIT = ['husky', 'lint-staged'];
+
 /**
  * El paquete del stack con sus scripts sin resolver todavía. El pre-commit
- * (`prepare` y `lint-staged`) va aparte: entra en el último commit de la
- * adopción, con la deuda pagada (E-25). Con lefthook, ni husky ni lint-staged:
- * el proyecto ya tiene su gestor de hooks de git.
+ * (`prepare`, `lint-staged` y las dependencias que lo corren) va aparte: entra
+ * en el último commit de la adopción, con la deuda pagada (E-25). Instaladas
+ * antes, sin su configuración, knip las da por sin uso. Con lefthook, ni husky
+ * ni lint-staged: el proyecto ya tiene su gestor de hooks de git.
  */
 function packageOf(stack, plugin, projectScripts, hooksDeGit) {
   const rel = (file) => path.relative(plugin, path.join(stack.dir, file));
   const pkg = readJson(path.join(stack.dir, stack.scripts));
   const own = hooksDeGit === 'lefthook';
   const { prepare, ...scripts } = pkg.scripts;
+  const runsPreCommit = (d) => PRE_COMMIT.includes(packageName(d));
   return {
     lint: stack.lint,
     copia: stack.copia.map((c) => ({ de: rel(c.de), a: c.a })),
     claude: rel(stack.claude),
     scripts: { scripts, verify: pkg.verify },
-    preCommit: own ? null : { prepare, 'lint-staged': pkg['lint-staged'] },
-    dependencias: pkg.devDependencies.filter(
-      (d) => !own || !['husky', 'lint-staged'].includes(packageName(d)),
-    ),
+    preCommit: own
+      ? null
+      : {
+          prepare,
+          'lint-staged': pkg['lint-staged'],
+          dependencias: pkg.devDependencies.filter(runsPreCommit),
+        },
+    dependencias: pkg.devDependencies.filter((d) => !runsPreCommit(d)),
   };
 }
 

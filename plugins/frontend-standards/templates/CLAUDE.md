@@ -86,3 +86,7 @@ tree, enumera lo que cambió y pregunta (`.claude/settings.json` lo pide para
 Rules de `.claude/rules/` (conjuntos en `.claude/standard.json`): {{las que
 trajo `sync-rules`, por tema: diseño, código, pruebas y `docs`}} · propias del
 proyecto (`project`): {{`skin` y las que tenga}}.
+
+**Si una rule propia contradice una de `frontend-standards`, manda la propia.**
+Cada diferencia tiene su entrada en `docs/DECISIONS.md`, que nombra las dos
+rules. Lo que valga también para otros proyectos se cambia en el plugin.

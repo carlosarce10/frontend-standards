@@ -35,5 +35,5 @@ paths:
 - **Cada cambio del `value` de un contexto vuelve a renderizar a todos sus
   consumidores**: un valor que cambia seguido no va en un contexto, y antes de
   crear uno se prueba con props o con `children`.
-- **Un formulario guarda sus valores en el formulario** (`react-forms.md`), no
-  en un `useState` por campo.
+- **Con React Hook Form, los valores viven en el formulario**
+  (`react-forms.md`), no en un `useState` por campo.

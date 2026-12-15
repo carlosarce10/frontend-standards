@@ -335,3 +335,40 @@ install` instala para el usuario si no se le da `--scope`.
   oxlint, todavía en alfa.
 - **Consecuencia:** oxlint no ve un re-export con nombre ni una condición de
   JSX que pinta un `0`: quedan en las rules y en la revisión.
+
+## E-23 · Los formularios, en su propio conjunto como React Aria
+
+- **Fecha:** 2026-12-15
+- **Decisión:** `react-forms.md` sale del conjunto `react` y pasa a
+  `react-forms`, que `detect.mjs` añade si el proyecto tiene `react-hook-form`.
+  `react-state.md` y `react-aria.md` sólo la citan para un formulario de React
+  Hook Form. `sync-rules` corre `detect.mjs` y propone los conjuntos que da y
+  que `reglas` no declara.
+- **Por qué:** en el piloto, un proyecto React sin React Hook Form recibía una
+  rule que se carga en cada `Form.tsx` y pide una librería que no usa. Una
+  rule de una librería llega sólo a quien la usa, como ya hacía `react-aria`.
+  Sin el aviso de `sync-rules`, un proyecto que empieza a usarla después de
+  adoptar nunca recibiría su conjunto.
+- **Descartado:** dejarla en `react` y resolverlo con la precedencia de E-24,
+  que obligaría a cada proyecto sin la librería a anotar la misma diferencia;
+  hacer condicional también `react-data.md`, que además de TanStack Query cubre
+  el cliente HTTP y sus errores, que valen sin la librería. Se revisa si llega
+  un proyecto React sin TanStack Query.
+
+## E-24 · Si una rule propia contradice una base, manda la propia
+
+- **Fecha:** 2026-12-15
+- **Decisión:** la plantilla de `CLAUDE.md` lo dice en un párrafo, y cada
+  diferencia tiene su entrada en el `docs/DECISIONS.md` del proyecto, con las
+  dos rules nombradas. `adopt` compara las rules propias con las de la base que
+  cubren sus mismos archivos (paso 9), y `sync-rules` repite la comparación con
+  cada rule nueva o actualizada.
+- **Por qué:** las dos rules se cargan a la vez, así que Claude recibía
+  instrucciones opuestas, y `sync.mjs` sólo ve choques de nombre. En el piloto
+  salieron cuatro: `vi.mock` frente a MSW, la query key exportada frente a
+  `queryOptions`, un módulo de dominio que importan dos funcionalidades y
+  formularios sin React Hook Form.
+- **Descartado:** que mande la base (el proyecto decidió con su contexto y su
+  rule es la más específica); una lista en `standard.json` de rules base que no
+  se copian, que esconde la diferencia en vez de anotarla; editar la rule base
+  en el proyecto, que se pierde en la siguiente sincronización.

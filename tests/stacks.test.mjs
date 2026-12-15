@@ -180,7 +180,11 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
         typecheck: 'tsc -b',
         build: 'tsc -b && vite build',
       },
-      dependencies: { react: '^19.3.0', 'react-aria-components': '^1.22.0' },
+      dependencies: {
+        react: '^19.3.0',
+        'react-aria-components': '^1.22.0',
+        'react-hook-form': '^7.93.0',
+      },
       devDependencies: {
         typescript: '~7.0.2',
         oxlint: '^1.95.0',
@@ -201,6 +205,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     'bemit',
     'typescript',
     'react',
+    'react-forms',
     'react-aria',
   ]);
   assert.deepEqual(r.stylelint, {
@@ -223,9 +228,22 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
   });
 });
 
-test('React sin React Aria no trae su conjunto', () => {
+test('React sin React Hook Form ni React Aria no trae sus conjuntos', () => {
   project({ dependencies: { react: '^19.3.0' } });
   assert.deepEqual(detect({ proyecto }).conjuntos, ['common', 'ux', 'react']);
+});
+
+test('React Hook Form en devDependencies también trae su conjunto', () => {
+  project({
+    dependencies: { react: '^19.3.0' },
+    devDependencies: { 'react-hook-form': '^7.93.0' },
+  });
+  assert.deepEqual(detect({ proyecto }).conjuntos, [
+    'common',
+    'ux',
+    'react',
+    'react-forms',
+  ]);
 });
 
 test('sin stack, o con dos, lo avisa y se queda en el núcleo', () => {

@@ -24,7 +24,7 @@ paths:
 - **Un diálogo que confirma algo que no se deshace** abre con el foco en la
   opción que no hace nada, y al cerrar devuelve el foco a quien lo abrió.
   Ningún `autoFocus` en otro sitio rompe esa vuelta.
-- **Un campo de React Aria dentro de un formulario** va con `Controller`
-  (`react-forms.md`).
+- **Un campo de React Aria dentro de un formulario de React Hook Form** va con
+  `Controller` (`react-forms.md`).
 - Al añadir o cambiar un envoltorio, se muestra con sus estados en la
   referencia viva de componentes, si el proyecto la tiene.

@@ -4,6 +4,7 @@
   "detecta": ["react"],
   "conjuntos": [
     { "conjunto": "react" },
+    { "conjunto": "react-forms", "si": "react-hook-form" },
     { "conjunto": "react-aria", "si": "react-aria-components" }
   ],
   "lint": "oxlint",

@@ -57,8 +57,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      pregunta en el reporte.
    - Con él, no lo reemplaces. Haz un mapa sección por sección (se queda, pasa
      a una rule propia, sobra porque ya lo dice una rule base o una herramienta)
-     y pide confirmación antes de moverlo. Tiene que quedar en 200 líneas o
-     menos.
+     y pide confirmación antes de moverlo. Lleva el párrafo de la plantilla que
+     dice qué rule manda si una propia y una base se contradicen. Tiene que
+     quedar en 200 líneas o menos.
    - Añade `CLAUDE.local.md` al `.gitignore`.
 6. **`AGENTS.md`** desde la plantilla, si no existe.
 7. **Registros.** Crea en `docs/` los que falten de la plantilla. Si el proyecto
@@ -97,7 +98,11 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      (`hooksDeGit`); si tiene husky o lefthook, propón lo que falte en el suyo.
      Lista las dependencias que faltan e instálalas sólo con confirmación.
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
-   Si informa choques, para y pregunta.
+   Si informa choques de nombre, para y pregunta. Después compara cada rule
+   propia con las de la base que cubren sus mismos archivos: donde se
+   contradicen, manda la propia. Enseña cada diferencia y, con confirmación,
+   anótala en `docs/DECISIONS.md` con las dos rules nombradas. Una rule base no
+   se edita en el proyecto.
 10. **Línea base.** Corre los scripts de `proyecto.scripts` (lint, estilos,
     tipos y código muerto, con sus nombres reales) y copia los números a
     `docs/TECH-DEBT.md`, con esos mismos nombres en «Cómo se mide». El de código

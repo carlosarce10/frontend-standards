@@ -1,5 +1,5 @@
 ---
-# conjunto: react · viene de frontend-standards (rules/base); se cambia allí, no aquí
+# conjunto: react-forms · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
   - '**/*Form*.{tsx,jsx}'
   - '**/use*Form.{ts,tsx}'

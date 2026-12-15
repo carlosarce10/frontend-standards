@@ -9,6 +9,8 @@ paths:
 Lo de cada framework (props, eventos y tipos dentro de un componente) está en
 las rules de su conjunto.
 
+- El `tsconfig` lleva `strict` y `verbatimModuleSyntax`: un import que sólo
+  trae tipos se escribe `import type`, y el typecheck rechaza el que no.
 - Sin `any`; lo rechaza el linter. Uno inevitable lleva su
   `eslint-disable-next-line … -- <motivo>`.
 - Lo capturado es `unknown`: `catch (error)`, nunca `catch (error: any)`. Se

@@ -53,6 +53,7 @@ const TOOLS = {
   lint: /\b(?:eslint|oxlint)\b/,
   estilos: /\bstylelint\b/,
   tipos: /\b(?:vue-tsc|tsc)\b/,
+  muerto: /\bknip\b/,
 };
 
 function gitHooks(proyecto, deps) {

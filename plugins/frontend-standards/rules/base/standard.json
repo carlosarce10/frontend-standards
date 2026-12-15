@@ -2,7 +2,7 @@
   "estandar": "frontend-standards",
   "version": "0.1.0",
   "conjuntos": {
-    "common": "Documentación, registros y pruebas. Va en todo proyecto.",
+    "common": "Documentación, registros, pruebas, imports y limpieza del código. Va en todo proyecto.",
     "ux": "Acciones, tarjetas, páginas, estados, color, tipografía, movimiento, formularios, gráficas, voz, accesibilidad y componentes de la casa. Va en todo proyecto con interfaz.",
     "bemit": "Hoja global en capas (ITCSS), nombres BEM con prefijos y puntos de quiebre. Va en todo proyecto con Sass.",
     "vue": "Componentes, stores (Pinia), servicios, módulos y pruebas unitarias en Vue 3.",

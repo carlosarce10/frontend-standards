@@ -17,6 +17,7 @@ import {
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 import globals from 'globals';
 import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CONFIG = {
@@ -79,6 +80,16 @@ const noColorLiterals = [
   noThemeLiteral,
 ];
 
+// Sin barriles: nadie re-exporta, se importa del archivo que define.
+const noReexports = [
+  'ExportAllDeclaration',
+  'ExportNamedDeclaration[source]',
+].map((selector) => ({
+  selector,
+  message:
+    'Sin barriles: importa del archivo que define, no lo re-exportes. Ver .claude/rules/code.md.',
+}));
+
 // ── Fronteras ─────────────────────────────────────────────────────────────
 
 const wrappedPaths = CONFIG.wrapped.map(({ name, message }) => ({
@@ -97,8 +108,46 @@ const modules = existsSync(modulesDir)
       .map((d) => d.name)
   : [];
 
+// Un import relativo no sale de su módulo: se resuelve contra el archivo, así
+// que `../` dentro del módulo vale y `../../otro-modulo` no.
+const relativeImports = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      escapes:
+        'Este import relativo sale del módulo «{{module}}»: lo de fuera va con `@/`.',
+    },
+  },
+  create(context) {
+    const rel = path.relative(modulesDir, context.filename);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return {};
+    const module = rel.split(path.sep)[0];
+    const root = path.join(modulesDir, module);
+    const check = (node) => {
+      const source = node.source?.value;
+      if (typeof source !== 'string' || !source.startsWith('.')) return;
+      const target = path.resolve(path.dirname(context.filename), source);
+      if (target !== root && !target.startsWith(root + path.sep)) {
+        context.report({
+          node: node.source,
+          messageId: 'escapes',
+          data: { module },
+        });
+      }
+    };
+    return {
+      ImportDeclaration: check,
+      ImportExpression: check,
+      ExportNamedDeclaration: check,
+      ExportAllDeclaration: check,
+    };
+  },
+};
+
 // Una regla por módulo, leída de la carpeta: un módulo nuevo queda cubierto
-// sin tocar este archivo. Sólo ve imports con el alias `@/`.
+// sin tocar este archivo. Ve los imports con el alias `@/`; los relativos los
+// cubre relativeImports.
 const moduleBoundaries = modules
   .filter((m) => !CONFIG.sharedModules.includes(m))
   .map((m) => ({
@@ -186,6 +235,19 @@ export default defineConfigWithVueTs(
   },
 
   {
+    name: 'frontend-standards/imports-y-consola',
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['**/*.{spec,test}.ts'],
+    plugins: {
+      'frontend-standards': { rules: { 'relative-imports': relativeImports } },
+    },
+    rules: {
+      'frontend-standards/relative-imports': 'error',
+      'no-console': 'error',
+    },
+  },
+
+  {
     name: 'frontend-standards/color-en-plantillas',
     files: ['**/*.vue'],
     rules: {
@@ -220,10 +282,13 @@ export default defineConfigWithVueTs(
   },
 
   {
-    name: 'frontend-standards/color-en-codigo',
+    // Una sola entrada de no-restricted-syntax: otra la reemplazaría.
+    name: 'frontend-standards/color-y-barriles',
     files: ['**/*.{ts,vue}'],
     ignores: [...CONFIG.tokenFiles, 'tests/**', '**/*.{spec,test}.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noColorLiterals] },
+    rules: {
+      'no-restricted-syntax': ['error', ...noColorLiterals, ...noReexports],
+    },
   },
 
   {

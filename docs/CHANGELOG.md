@@ -52,6 +52,21 @@ Una entrada por versión del plugin, la más reciente arriba.
 - `PRODUCT.md` gana «Diseño base» (escritorio o teléfono primero); `vuetify.md`
   explica `$layers` y sus clases `v-`, y `vue/components.md`, qué lleva prefijo
   en un `<style scoped>`.
+- `common/code.md` (E-20): un import relativo no sale de su módulo, sin
+  barriles, `import type` (lo exige el compilador con `verbatimModuleSyntax`,
+  que ahora pide `typescript.md`), orden de imports por Prettier, sin código
+  comentado ni `console`, código muerto contado con knip y un `TODO` con el ID
+  de su entrada en `ISSUES`. La excepción de lint con motivo pasa aquí desde
+  `vue/components.md`. 26 rules en siete conjuntos.
+- El preset de ESLint de Vue lo hace cumplir: una regla local rechaza el
+  relativo que sale de su módulo, `no-restricted-syntax` los re-exports y
+  `no-console` la consola. El de Stylelint pide el motivo de cada
+  `stylelint-disable` y señala los que sobran.
+- Nuevo `presets/prettier.imports.js`: paquetes, `@/` y relativos con
+  @ianvs/prettier-plugin-sort-imports. `adopt` lo une a la configuración de
+  Prettier del proyecto y lo estrena con un cambio que sólo toca los imports, y
+  propone `strict` y `verbatimModuleSyntax` si el `tsconfig` no los tiene. Los dos
+  stacks ganan el script `lint:dead` (knip), que `adopt` mide en la línea base.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

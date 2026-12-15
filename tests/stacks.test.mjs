@@ -153,6 +153,7 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
     lint: ['lint'],
     estilos: ['lint:styles'],
     tipos: ['typecheck'],
+    muerto: [],
   });
   assert.deepEqual(r.avisos, []);
 });
@@ -175,6 +176,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
         lint: 'npm run lint:js && npm run lint:css',
         'lint:js': 'oxlint --type-aware --deny-warnings',
         'lint:css': 'stylelint "src/**/*.{css,scss}"',
+        'lint:dead': 'knip --production',
         typecheck: 'tsc -b',
         build: 'tsc -b && vite build',
       },
@@ -210,6 +212,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     lint: ['lint:js'],
     estilos: ['lint:css'],
     tipos: ['typecheck'],
+    muerto: ['lint:dead'],
   });
 });
 

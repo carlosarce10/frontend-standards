@@ -3,6 +3,7 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:styles": "stylelint \"src/**/*.{vue,scss,css}\" --max-warnings 0",
+    "lint:dead": "knip",
     "test": "vitest run",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "test:e2e": "npm run build:e2e && playwright test",
@@ -34,11 +35,13 @@
     "vue-tsc",
     "globals",
     "prettier",
+    "@ianvs/prettier-plugin-sort-imports",
     "stylelint",
     "stylelint-config-standard-scss",
     "stylelint-config-recommended-vue",
     "postcss-html",
     "husky",
-    "lint-staged"
+    "lint-staged",
+    "knip"
   ]
 }

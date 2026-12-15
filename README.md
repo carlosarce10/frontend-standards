@@ -9,11 +9,11 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
 | Pieza          | Qué es                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Rules**      | 25 rules con `paths` en siete conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue` y `vuetify`  |
+| **Rules**      | 26 rules con `paths` en siete conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue` y `vuetify`  |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                |
 | **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                  |
 | **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)            |
-| **Presets**    | `stylelint.config.js` para todo stack, y el del linter de cada uno: ESLint en Vue (`stacks/vue/`)                |
+| **Presets**    | `stylelint.config.js` y `prettier.imports.js` (orden de imports) para todo stack; ESLint en Vue (`stacks/vue/`)  |
 | **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI |
 
 ## El estándar `.claude/` de un proyecto
@@ -117,8 +117,9 @@ apaga los que repiten con `"comprobaciones"` en su `standard.json` (`formato`,
   enlace a una rule fuera del repo pide aprobación y pierde su `paths`.
 - **Lo que una herramienta puede verificar no se deja en prosa.** Los presets de
   lint rechazan el color fuera de los tokens, los tamaños de letra sueltos, las
-  sombras y los radios a mano, la forma incorrecta de un componente y los
-  imports entre módulos.
+  sombras y los radios a mano, la forma incorrecta de un componente, los
+  imports entre módulos, los barriles y la consola. Prettier ordena los
+  imports.
 
 Las decisiones de diseño del plugin están en
 [`docs/DECISIONS.md`](docs/DECISIONS.md).

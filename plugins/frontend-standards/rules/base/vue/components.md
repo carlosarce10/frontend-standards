@@ -25,6 +25,3 @@ paths:
   líneas pasa a su propio `.scss` junto al componente
   (`<style scoped lang="scss" src="./Nombre.scss">`). Lo exige ESLint.
 - Usa los componentes de la casa de `kit.md` antes de escribir uno nuevo.
-- Saltarse una regla de lint exige el motivo a la vista:
-  `// eslint-disable-next-line <regla> -- <motivo>`, y en estilos,
-  `/* stylelint-disable-next-line <regla> -- <motivo> */`.

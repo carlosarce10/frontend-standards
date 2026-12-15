@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'plugins', 'frontend-standards');
@@ -105,6 +105,7 @@ test('ESLint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
     'src/plugins/vuetify.ts',
     'src/plugins/http.ts',
     'src/shared/composables/useNotification.ts',
+    'src/shared/utils/notify.ts',
   ]) {
     assert.deepEqual(eslintByFile.get(rel), [], rel);
   }
@@ -174,6 +175,21 @@ test('ESLint: TypeScript', needsDeps, () => {
   const found = rulesOf(eslintByFile, 'src/modules/orders/utils/parse.ts');
   assert.ok(found.has('@typescript-eslint/no-explicit-any'));
   assert.ok(found.has('preserve-caught-error'));
+});
+
+test('ESLint: imports y limpieza', needsDeps, () => {
+  assert.deepEqual(
+    eslintByFile.get('src/modules/orders/components/BadRelative.vue'),
+    ['frontend-standards/relative-imports'],
+    'sólo el relativo que sale del módulo',
+  );
+  assert.deepEqual(eslintByFile.get('src/modules/orders/utils/barrel.ts'), [
+    'no-restricted-syntax',
+    'no-restricted-syntax',
+  ]);
+  assert.deepEqual(eslintByFile.get('src/modules/orders/utils/log.ts'), [
+    'no-console',
+  ]);
 });
 
 test(
@@ -324,6 +340,66 @@ test(
     assert.deepEqual(
       stylelintByFile.get('src/modules/orders/components/BadNested.vue'),
       ['scss/selector-class-pattern'],
+    );
+  },
+);
+
+test(
+  'Stylelint: una excepción lleva motivo y sólo si hace falta',
+  needsDeps,
+  () => {
+    assert.deepEqual(
+      stylelintByFile.get(`${STYLES}/components/_disable.scss`).sort(),
+      ['--report-descriptionless-disables', '--report-needless-disables'],
+    );
+  },
+);
+
+// Las líneas desde el primer import hasta el último.
+function importBlock(text) {
+  const lines = text.split('\n');
+  const isImport = (line) => line.startsWith('import ');
+  return lines
+    .slice(lines.findIndex(isImport), lines.findLastIndex(isImport) + 1)
+    .join('\n');
+}
+
+test(
+  'Prettier: paquetes, después @/ y después relativos',
+  needsDeps,
+  async () => {
+    const prettier = await import('prettier');
+    const preset = (
+      await import(
+        pathToFileURL(path.join(PLUGIN, 'presets', 'prettier.imports.js'))
+      )
+    ).default;
+    const format = (rel) => {
+      const filepath = path.join(ROOT, 'tests', 'fixtures', 'preset-app', rel);
+      return prettier.format(fs.readFileSync(filepath, 'utf8'), {
+        ...preset,
+        singleQuote: true,
+        filepath,
+      });
+    };
+
+    assert.equal(
+      importBlock(await format('format/unsorted.ts')),
+      [
+        "import { readFile } from 'node:fs/promises';",
+        "import { useQuery } from '@tanstack/vue-query';",
+        "import { formatMoney } from '@/shared/money';",
+        "import type { Order } from '../types';",
+        "import { parseOrder } from './parse';",
+      ].join('\n'),
+    );
+    assert.equal(
+      importBlock(await format('format/Unsorted.vue')),
+      [
+        "import { computed } from 'vue';",
+        "import { formatMoney } from '@/shared/money';",
+        "import OrderCard from './OrderCard.vue';",
+      ].join('\n'),
     );
   },
 );

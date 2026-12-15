@@ -62,6 +62,10 @@ export default {
     ...(CONFIG.vue ? ['stylelint-config-recommended-vue/scss'] : []),
   ],
   ignoreFiles: ['dist/**', 'dist-*/**', 'coverage/**', 'node_modules/**'],
+  // Saltarse una regla lleva su motivo (`-- <motivo>`), y una excepción que ya
+  // no hace falta se quita (code.md).
+  reportDescriptionlessDisables: true,
+  reportNeedlessDisables: true,
 
   rules: {
     // ── Color: sólo variables de tema ─────────────────────────────────────

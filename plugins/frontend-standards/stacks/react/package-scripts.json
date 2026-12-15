@@ -3,6 +3,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:styles": "stylelint \"src/**/*.{scss,css}\" --max-warnings 0",
+    "lint:dead": "knip",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
@@ -23,9 +24,11 @@
     "oxlint-tsgolint",
     "typescript",
     "prettier",
+    "@ianvs/prettier-plugin-sort-imports",
     "stylelint",
     "stylelint-config-standard-scss",
     "husky",
-    "lint-staged"
+    "lint-staged",
+    "knip"
   ]
 }

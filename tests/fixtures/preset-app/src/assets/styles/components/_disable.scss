@@ -1,0 +1,10 @@
+.c-disable {
+  /* stylelint-disable-next-line color-no-hex */
+  color: #fff;
+
+  /* stylelint-disable-next-line color-no-hex -- el sello de un tercero exige su color */
+  background: #000;
+
+  /* stylelint-disable-next-line color-no-hex -- ya no hace falta */
+  border-color: inherit;
+}

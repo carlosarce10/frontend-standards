@@ -19,6 +19,7 @@ npm run build         # build de producción: NO valida tipos
 npm run typecheck     # tipos con vue-tsc, con techo de 0 errores
 npm run lint          # ESLint sin avisos
 npm run lint:styles   # Stylelint sin avisos
+npm run lint:dead     # knip: archivos, exports y dependencias sin uso (contador en TECH-DEBT)
 npm run test          # pruebas unitarias, una vez
 npm run test:e2e      # compila y corre Playwright: cada ruta en los dos temas
 npm run format        # Prettier sobre todo el repo: no lo corras

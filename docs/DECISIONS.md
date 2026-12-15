@@ -260,3 +260,34 @@ install` instala para el usuario si no se le da `--scope`.
   de referencia son de escritorio primero.
 - **Descartado:** teléfono primero para todos; prohibir `max-width` sin mirar
   el proyecto.
+
+## E-20 · Imports y limpieza: cada regla, en la herramienta que la ve
+
+- **Fecha:** 2026-12-14
+- **Decisión:** `common/code.md` fija imports y limpieza para todo stack, y
+  cada regla la hace cumplir la herramienta que mejor la ve. Un relativo que
+  sale de su módulo, una regla local de ESLint que resuelve la ruta contra la
+  carpeta de módulos. `import type`, el compilador con `verbatimModuleSyntax`.
+  El orden (paquetes, `@/`, relativos), Prettier con
+  @ianvs/prettier-plugin-sort-imports. El código muerto, knip como contador de
+  `TECH-DEBT` que entra en `verify` al llegar a cero. El motivo de una
+  excepción de lint, Stylelint en estilos; en el código queda en prosa.
+- **Por qué:** una regla en prosa sin herramienta se olvida, y la misma regla
+  en dos herramientas se contradice. Prettier ya corre en los dos stacks y al
+  editar; oxlint no tiene regla de orden. Los grupos van sin línea en blanco
+  entre ellos porque así se escriben ya: en los dos proyectos de referencia,
+  separarlos subía el primer reordenado de 36 a 91 archivos y de 88 a 142.
+- **Descartado:** un `regex` por profundidad junto a las fronteras (sólo ve
+  `../` contados; la regla local cubre cualquier ruta); `consistent-type-imports`
+  de typescript-eslint (con la config de Vue enciende el lint con tipos, pide un
+  tsconfig y falla en un `.vue` sin `<script>`); el orden con un plugin de
+  ESLint (no llega a React); knip en `verify` desde el principio (un proyecto
+  existente arranca con decenas de hallazgos); un plugin de ESLint para el
+  motivo de los `eslint-disable` (una dependencia más por una regla); una línea
+  en blanco entre grupos.
+- **Consecuencia:** al adoptar, `prettier --check` falla en cada archivo con
+  los imports desordenados; `adopt` propone un cambio que sólo toca los imports,
+  antes de cualquier otro. El plugin además ordena los nombres dentro de las
+  llaves (los `type` al final) y une los imports repetidos de un mismo
+  archivo, sin opción para evitarlo. Los ciclos y el código comentado quedan
+  en prosa.

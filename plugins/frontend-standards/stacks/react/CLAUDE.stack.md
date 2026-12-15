@@ -20,6 +20,7 @@ npm run build         # tipos y build de producción
 npm run typecheck     # tipos con tsc, con techo de 0 errores
 npm run lint          # oxlint con reglas tipadas, sin avisos
 npm run lint:styles   # Stylelint sin avisos
+npm run lint:dead     # knip: archivos, exports y dependencias sin uso (contador en TECH-DEBT)
 npm run test          # pruebas unitarias, una vez
 npm run test:e2e      # Playwright: cada ruta en los dos temas
 npm run format        # Prettier sobre todo el repo: no lo corras

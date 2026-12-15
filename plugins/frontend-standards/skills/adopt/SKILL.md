@@ -80,6 +80,15 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      y los anchos escritos en un `@media` son deuda de la línea base, no se
      arreglan en la adopción. El preset pide stylelint-config-standard-scss 17
      o posterior; con una anterior, propón subirla.
+   - Orden de imports: une `plugins` e `importOrder` de
+     `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js` a la configuración de
+     Prettier del proyecto; sin ella, cópialo como `prettier.config.js`. Desde
+     ahí `prettier --check` falla en cada archivo desordenado: propón un cambio
+     que sólo toca los imports del código fuente (`npx prettier --write` sobre
+     esas carpetas), con su propio commit y antes de cualquier arreglo, y
+     córrelo sólo con confirmación.
+   - `tsconfig`: si le falta `strict` o `verbatimModuleSyntax`, propón
+     encenderlos. Los errores de tipos que aparezcan cuentan en la línea base.
    - Une los scripts de `paquete.scripts` sin pisar los que existen ni repetir
      uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`). Su
      bloque de `lint-staged` sólo si el proyecto no tiene gestor de hooks de git
@@ -87,9 +96,10 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      Lista las dependencias que faltan e instálalas sólo con confirmación.
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
    Si informa choques, para y pregunta.
-10. **Línea base.** Corre los scripts de `proyecto.scripts` (lint, estilos y
-    tipos, con sus nombres reales) y copia los números a `docs/TECH-DEBT.md`,
-    con esos mismos nombres en «Cómo se mide».
+10. **Línea base.** Corre los scripts de `proyecto.scripts` (lint, estilos,
+    tipos y código muerto, con sus nombres reales) y copia los números a
+    `docs/TECH-DEBT.md`, con esos mismos nombres en «Cómo se mide». El de código
+    muerto (`lint:dead`, knip) no entra en `verify` hasta que llegue a cero.
     No arregles nada en este cambio: la adopción y los arreglos van en cambios
     separados.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de

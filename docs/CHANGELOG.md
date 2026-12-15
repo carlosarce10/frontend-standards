@@ -67,6 +67,19 @@ Una entrada por versión del plugin, la más reciente arriba.
   Prettier del proyecto y lo estrena con un cambio que sólo toca los imports, y
   propone `strict` y `verbatimModuleSyntax` si el `tsconfig` no los tiene. Los dos
   stacks ganan el script `lint:dead` (knip), que `adopt` mide en la línea base.
+- Stack React con dos conjuntos (E-21): `react`, con `react-components`,
+  `react-hooks`, `react-state`, `react-data` (TanStack Query con
+  `queryOptions`), `react-forms` (React Hook Form y Zod), `react-structure` y
+  `react-tests`; y `react-aria`, que `detect.mjs` añade si el proyecto usa
+  React Aria Components. 34 rules en nueve conjuntos.
+- Preset de oxlint para React, `stacks/react/oxlintrc.json` (E-22), que
+  `adopt` copia como `.oxlintrc.json`: las categorías `correctness`,
+  `suspicious` y `perf` más las reglas que quedan fuera de ellas (hooks,
+  ciclos, consola, `any`, `export *`, `style` en línea, `export default`,
+  `forwardRef`, `switch` exhaustivo) y un `override` por carpeta. Los scripts
+  del stack fijan oxlint y oxlint-tsgolint en una versión exacta.
+- `code.md` ya no promete que el linter rechace todo re-export: oxlint sólo
+  ve los `export *`.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

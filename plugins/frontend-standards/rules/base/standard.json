@@ -7,6 +7,8 @@
     "bemit": "Hoja global en capas (ITCSS), nombres BEM con prefijos y puntos de quiebre. Va en todo proyecto con Sass.",
     "vue": "Componentes, stores (Pinia), servicios, módulos y pruebas unitarias en Vue 3.",
     "vuetify": "Vuetify 3 como única librería de componentes, su tema y sus defaults.",
+    "react": "Componentes, hooks y efectos, estado, datos con TanStack Query, formularios con React Hook Form y Zod, estructura y pruebas en React 19.",
+    "react-aria": "React Aria Components para diálogos, menús, pestañas y fechas, envueltos en la carpeta de UI.",
     "typescript": "TypeScript: tipos, errores y comprobación de tipos, en cualquier stack.",
     "playwright": "Pruebas E2E con Playwright."
   }

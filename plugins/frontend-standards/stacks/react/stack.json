@@ -2,9 +2,12 @@
   "stack": "react",
   "descripcion": "React 19 con TypeScript y Vite: React Router, TanStack Query, React Hook Form con Zod y React Aria Components.",
   "detecta": ["react"],
-  "conjuntos": [],
+  "conjuntos": [
+    { "conjunto": "react" },
+    { "conjunto": "react-aria", "si": "react-aria-components" }
+  ],
   "lint": "oxlint",
-  "copia": [],
+  "copia": [{ "de": "oxlintrc.json", "a": ".oxlintrc.json" }],
   "stylelint": { "vue": false, "themeTriplets": false, "vendorClasses": [] },
   "scripts": "package-scripts.json",
   "claude": "CLAUDE.stack.md",

@@ -129,10 +129,10 @@ test('las sobrantes se listan y sólo se borran si se pide', () => {
 
 test('errores de configuración claros', () => {
   assert.throws(() => plan({ proyecto, base }), /no sigue el estándar/);
-  writeStandard(['ux', 'react']);
+  writeStandard(['ux', 'angular']);
   assert.throws(
     () => plan({ proyecto, base }),
-    (e) => e instanceof SyncError && /no tiene: react/.test(e.message),
+    (e) => e instanceof SyncError && /no tiene: angular/.test(e.message),
   );
   writeStandard([]);
   assert.throws(() => plan({ proyecto, base }), /al menos un conjunto/);

@@ -20,8 +20,8 @@
     "*.{json,md,yml,yaml,html}": "prettier --write"
   },
   "devDependencies": [
-    "oxlint",
-    "oxlint-tsgolint",
+    "oxlint@1.98.0",
+    "oxlint-tsgolint@7.0.2009",
     "typescript",
     "prettier",
     "@ianvs/prettier-plugin-sort-imports",

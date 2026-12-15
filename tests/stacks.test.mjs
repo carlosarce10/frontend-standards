@@ -180,7 +180,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
         typecheck: 'tsc -b',
         build: 'tsc -b && vite build',
       },
-      dependencies: { react: '^19.3.0' },
+      dependencies: { react: '^19.3.0', 'react-aria-components': '^1.22.0' },
       devDependencies: {
         typescript: '~7.0.2',
         oxlint: '^1.95.0',
@@ -195,7 +195,14 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
   );
   const r = detect({ proyecto });
   assert.equal(r.stack, 'react');
-  assert.deepEqual(r.conjuntos, ['common', 'ux', 'bemit', 'typescript']);
+  assert.deepEqual(r.conjuntos, [
+    'common',
+    'ux',
+    'bemit',
+    'typescript',
+    'react',
+    'react-aria',
+  ]);
   assert.deepEqual(r.stylelint, {
     vue: false,
     themeTriplets: false,
@@ -214,6 +221,11 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     tipos: ['typecheck'],
     muerto: ['lint:dead'],
   });
+});
+
+test('React sin React Aria no trae su conjunto', () => {
+  project({ dependencies: { react: '^19.3.0' } });
+  assert.deepEqual(detect({ proyecto }).conjuntos, ['common', 'ux', 'react']);
 });
 
 test('sin stack, o con dos, lo avisa y se queda en el núcleo', () => {

@@ -15,7 +15,8 @@ paths:
 - **Se importa del archivo que define, nunca de un barril.** Un `index.ts` que
   sólo re-exporta obliga al empaquetador a cargar y transformar todo lo que
   re-exporta, y esconde de dónde viene cada cosa. Un `index.ts` que define algo
-  propio no es un barril. El linter rechaza los re-exports.
+  propio no es un barril. El linter rechaza los re-exports, o al menos los
+  `export *`; el resto lo ve la revisión.
 - **`import type` para lo que sólo es tipo.** Lo exige el compilador con
   `verbatimModuleSyntax` (`typescript.md`).
 - **Orden: paquetes, después `@/` y después relativos**, sin líneas en blanco

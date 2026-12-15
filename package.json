@@ -20,6 +20,8 @@
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
     "postcss-html": "^2.0.1",
     "prettier": "^3.10.2",
     "stylelint": "^18.2.0",

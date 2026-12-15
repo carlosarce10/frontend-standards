@@ -291,3 +291,47 @@ install` instala para el usuario si no se le da `--scope`.
   llaves (los `type` al final) y une los imports repetidos de un mismo
   archivo, sin opción para evitarlo. Los ciclos y el código comentado quedan
   en prosa.
+
+## E-21 · El conjunto React: lo del proyecto de referencia, salvo deprecación o fallo
+
+- **Fecha:** 2026-12-14
+- **Decisión:** las rules de `react` y `react-aria` salen de lo que ya hace el
+  proyecto React de referencia, comparado regla por regla con la
+  documentación oficial (react.dev, TanStack, React Router, React Hook Form,
+  Zod, Testing Library). Donde difieren, gana la fuente si lo del proyecto
+  está deprecado o deja pasar un fallo; si es estilo, gana el proyecto. Así
+  quedaron `<Ctx value>` en vez de `<Ctx.Provider>`, `queryClient.query()` en
+  vez de `fetchQuery`, un error boundary en la ruta raíz y la memoización
+  según haya o no React Compiler. `queryOptions` en vez de la key exportada
+  aparte lo decidió Carlos: es estilo, pero junta key y función en un solo
+  sitio.
+- **Por qué:** una rule que el proyecto ya cumple se adopta sin ruido, y una
+  que corrige algo deprecado evita deuda nueva.
+- **Descartado:** activar React Compiler al adoptar (es un cambio de build);
+  las Actions de React para formularios (sin validación por campo con el
+  esquema); un store global (ningún proyecto de referencia lo necesita);
+  exigir `ComponentProps` sobre los `*HTMLAttributes`; archivos en
+  kebab-case.
+
+## E-22 · Preset de oxlint: categorías más reglas sueltas, en versión exacta
+
+- **Fecha:** 2026-12-14
+- **Decisión:** `correctness` como error y `suspicious` y `perf` como aviso
+  (`--deny-warnings` los vuelve fallo), más las reglas de otras categorías que
+  piden las rules. oxlint y oxlint-tsgolint van en versión exacta. Las
+  carpetas se limitan con un `override` de `no-restricted-imports` por
+  carpeta, que repite las restricciones comunes porque oxlint reemplaza las
+  opciones en vez de sumarlas.
+- **Por qué:** las categorías atrapan más que una lista cerrada (el estado
+  derivado en un efecto sólo cae por `perf`), y oxlint publica cada semana: una
+  versión nueva puede sumar reglas a una categoría. Sobre el proyecto de
+  referencia, el preset da 5 hallazgos nuevos: un `export default` que va como
+  excepción, dos `style` en una página de desarrollo y dos `switch`
+  incompletos.
+- **Descartado:** sólo una lista de reglas; `react/no-multi-comp`, que no
+  distingue el auxiliar privado; `unicorn/filename-case`, que sólo vería
+  snake_case y trae otras reglas de `unicorn`; `consistent-type-imports`
+  (E-20); los plugins de TanStack Query y Testing Library como plugins JS de
+  oxlint, todavía en alfa.
+- **Consecuencia:** oxlint no ve un re-export con nombre ni una condición de
+  JSX que pinta un `0`: quedan en las rules y en la revisión.

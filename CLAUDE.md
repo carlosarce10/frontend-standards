@@ -15,7 +15,7 @@ plugins/frontend-standards/
 ├── skills/<nombre>/SKILL.md      # una skill por carpeta, con sus scripts al lado
 ├── hooks/                        # hooks.json, format.mjs, verify.mjs, common.mjs
 ├── stacks/<stack>/               # stack.json, preset del linter, scripts y secciones de CLAUDE.md
-├── presets/                      # stylelint.config.js, común a todos los stacks
+├── presets/                      # Stylelint y orden de imports, comunes a todos los stacks
 └── templates/                    # lo que adopt copia a un proyecto, sin nada de un stack
 tests/                            # node:test; fixtures/ para los presets
 docs/                             # DECISIONS.md y CHANGELOG.md
@@ -49,8 +49,9 @@ docs/                             # DECISIONS.md y CHANGELOG.md
   `docs/CHANGELOG.md`.
 - **Decisiones:** una decisión de diseño del plugin va a `docs/DECISIONS.md`
   como `E-<n>`, con su porqué y lo descartado.
-- **Un preset que cambia** lleva su caso en `tests/fixtures/preset-app/` y su
-  aserción en `tests/presets.test.mjs`.
+- **Un preset que cambia** lleva su caso en `tests/fixtures/preset-app/` (el
+  de oxlint, en `preset-react-app/`) y su aserción en `tests/presets.test.mjs`
+  (`presets-react.test.mjs`).
 - **Los scripts no tienen dependencias:** sólo Node 22 o posterior, para que
   corran en cualquier proyecto.
 

@@ -1,0 +1,171 @@
+// Preset de oxlint de frontend-standards para React. `adopt` lo copia como
+// `.oxlintrc.json`; con uno propio, propone sólo lo que le falta.
+//
+// Versión exacta de oxlint y oxlint-tsgolint en package.json: cada versión puede
+// sumar reglas a una categoría. `npm run lint` corre con `--type-aware` y
+// `--deny-warnings`, así que un aviso también falla.
+//
+// Lo que `adopt` ajusta:
+// - `ignorePatterns`: lo generado del proyecto (tipos de un contrato, etc.).
+// - `overrides` por carpeta, según el mapa de `CLAUDE.md`. Cada funcionalidad
+//   lleva el suyo, que veta a las demás (`^@/(otra|y-otra)(/|$)`): las
+//   expresiones de oxlint no admiten lookahead.
+// - El override de `no-default-export`: los archivos que una carga diferida
+//   necesita con export por defecto.
+//
+// Un override reemplaza las opciones de `no-restricted-imports`, no las suma:
+// el que la toca repite las restricciones comunes del bloque `rules`.
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc",
+    "import",
+    "jsx-a11y",
+    "vitest",
+    "promise"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "ignorePatterns": [
+    "dist",
+    "coverage",
+    "playwright-report",
+    "test-results",
+    "public/mockServiceWorker.js"
+  ],
+  "rules": {
+    // Fuera de `correctness`: se encienden una a una.
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    "react/forbid-dom-props": ["error", { "forbid": ["style"] }],
+    "react/no-danger": "error",
+    "import/no-relative-parent-imports": "error",
+    "import/no-cycle": "error",
+    "import/no-default-export": "error",
+    "import/no-unassigned-import": [
+      "error",
+      { "allow": ["**/*.css", "**/*.scss"] }
+    ],
+    // Umbral 0: cualquier `export *`. Un re-export con nombre no lo ve.
+    "oxc/no-barrel-file": ["error", { "threshold": 0 }],
+    "no-console": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["forwardRef"],
+            "message": "ref es una prop: no uses forwardRef. Ver .claude/rules/react-components.md."
+          },
+          {
+            "name": "react-router-dom",
+            "message": "Importa de react-router: react-router-dom ya no existe."
+          },
+          {
+            "name": "react-aria-components",
+            "message": "Sólo la carpeta de UI importa React Aria: usa su envoltorio. Ver .claude/rules/react-aria.md."
+          }
+        ]
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
+    // Apagadas a propósito.
+    "react/react-in-jsx-scope": "off",
+    // Un cast lleva su motivo (typescript.md); con tipos generados son comunes.
+    "typescript/no-unsafe-type-assertion": "off",
+    // Choca con el efecto que devuelve su limpieza sólo en un camino.
+    "typescript/consistent-return": "off",
+    // `role="status"` en un span es correcto; `<output>` es para resultados.
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.config.{js,mjs,cjs,ts,mts}"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      "files": [
+        "**/*.{test,spec}.{ts,tsx}",
+        "e2e/**",
+        "src/test/**",
+        "src/mocks/**",
+        "scripts/**"
+      ],
+      "rules": {
+        "no-console": "off",
+        "no-await-in-loop": "off",
+        "import/no-unassigned-import": "off"
+      }
+    },
+    {
+      "files": ["src/ui/**", "src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["forwardRef"],
+                "message": "ref es una prop: no uses forwardRef. Ver .claude/rules/react-components.md."
+              },
+              {
+                "name": "react-router-dom",
+                "message": "Importa de react-router: react-router-dom ya no existe."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^@/",
+                "message": "ui y lib no importan nada del proyecto. Ver .claude/rules/react-structure.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["forwardRef"],
+                "message": "ref es una prop: no uses forwardRef. Ver .claude/rules/react-components.md."
+              },
+              {
+                "name": "react-router-dom",
+                "message": "Importa de react-router: react-router-dom ya no existe."
+              },
+              {
+                "name": "react-aria-components",
+                "message": "Sólo la carpeta de UI importa React Aria: usa su envoltorio. Ver .claude/rules/react-aria.md."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^@/(app|ui)(/|$)",
+                "message": "api sólo importa lib (y los tipos del contrato). Ver .claude/rules/react-structure.md."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

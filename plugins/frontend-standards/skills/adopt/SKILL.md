@@ -66,11 +66,13 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    dupliques.
 8. **Lint.**
    - El linter del stack (`paquete.lint`). Sin su configuración en el
-     proyecto, copia lo de `paquete.copia` y ajusta su bloque `CONFIG` a las
-     rutas reales (módulos, archivo de tema, envoltorios de avisos y HTTP). Con
-     una propia, compárala con el preset y propón cada regla que falte, una por
-     una; no la reemplaces. Si `copia` está vacío, el stack aún no trae preset:
-     se queda la del proyecto.
+     proyecto, copia lo de `paquete.copia` y ajústalo a las rutas reales: en
+     ESLint, su bloque `CONFIG` (módulos, archivo de tema, envoltorios de
+     avisos y HTTP); en oxlint, `ignorePatterns` (lo generado) y un `override`
+     por carpeta con lo que no puede importar, según el mapa de `CLAUDE.md`.
+     Con una propia, compárala con el preset y propón cada regla que falte,
+     una por una; no la reemplaces. Si `copia` está vacío, el stack aún no
+     trae preset: se queda la del proyecto.
    - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`:
      `CONFIG.vue`, `CONFIG.themeTriplets` y `CONFIG.vendorClasses` como los da
      `stylelint` en la salida de `detect.mjs`, más los prefijos de otra

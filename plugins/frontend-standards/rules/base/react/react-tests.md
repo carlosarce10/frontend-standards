@@ -1,7 +1,7 @@
 ---
 # conjunto: react · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/*.{test,spec}.{ts,tsx}'
+  - '**/src/**/*.{test,spec}.{ts,tsx}'
   - '**/src/test/**'
   - '**/src/mocks/**'
 ---

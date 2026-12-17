@@ -1,0 +1,5 @@
+// Un calc() sin token y una sombra con desplazamiento siguen fuera.
+.c-tag {
+  border-radius: calc(2px + 4px);
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
+}

@@ -73,6 +73,104 @@ test('toda rule tiene paths, cabecera de su conjunto y 60 líneas o menos', () =
   }
 });
 
+// Los `paths` de una rule, del frontmatter.
+const pathsOf = (set, file) =>
+  [...frontmatter(read(BASE, set, file)).matchAll(/^\s+- '([^']+)'$/gm)].map(
+    (m) => m[1],
+  );
+const loads = (set, file, rel) =>
+  pathsOf(set, file).some((glob) => path.matchesGlob(rel, glob));
+
+test('las rules de pruebas unitarias no cargan en un E2E ni en otras pruebas', () => {
+  // `path.matchesGlob` se acerca al matcher de Claude Code. En el piloto Vue,
+  // `unit-tests.md` cargaba en el smoke de Playwright y en las pruebas del back.
+  const cases = [
+    {
+      rule: ['vue', 'unit-tests.md'],
+      loads: [
+        'tests/unit/orders.spec.ts',
+        'frontend/tests/unit/access.spec.ts',
+        'src/modules/orders/utils/parse.spec.ts',
+        'frontend/vitest.config.ts',
+      ],
+      skips: [
+        'tests/e2e/smoke.spec.ts',
+        'frontend/tests/e2e/smoke.spec.ts',
+        'e2e/smoke.spec.ts',
+        'tests/backend/payments.spec.ts',
+      ],
+    },
+    {
+      rule: ['react', 'react-tests.md'],
+      loads: [
+        'src/features/orders/OrderCard.test.tsx',
+        'src/api/orders.spec.ts',
+        'src/test/setup.ts',
+      ],
+      skips: ['e2e/smoke.spec.ts', 'tests/e2e/smoke.spec.ts'],
+    },
+  ];
+  for (const { rule, loads: yes, skips } of cases) {
+    for (const rel of yes) {
+      assert.ok(loads(...rule, rel), `${rule[1]} no carga en ${rel}`);
+    }
+    for (const rel of skips) {
+      assert.ok(!loads(...rule, rel), `${rule[1]} carga en ${rel}`);
+    }
+  }
+});
+
+const adoptSkill = () => read(PLUGIN, 'skills', 'adopt', 'SKILL.md');
+// Una frase de una skill puede cortarse en varias líneas.
+const oneLine = (text) => text.replace(/\s+/g, ' ');
+
+test('las secciones de CLAUDE.md que lee ship están en la plantilla y adopt las conserva', () => {
+  const ship = oneLine(read(PLUGIN, 'skills', 'ship', 'SKILL.md'));
+  const named = ship.match(/La sección (\S+) y «([^»]+)» del `CLAUDE\.md`/);
+  assert.ok(named, 'ship no dice qué secciones lee');
+  const template = read(PLUGIN, 'templates', 'CLAUDE.md');
+  const adopt = oneLine(adoptSkill());
+  // El paso 5 de adopt: el mapa de un CLAUDE.md que ya existe.
+  const step = adopt.slice(
+    adopt.indexOf('5. **`CLAUDE.md`.**'),
+    adopt.indexOf('6. **`AGENTS.md`**'),
+  );
+  for (const section of named.slice(1)) {
+    assert.match(
+      template,
+      new RegExp(`^#{2,3} ${section}$`, 'm'),
+      `la plantilla no tiene «${section}»`,
+    );
+    assert.match(
+      step,
+      new RegExp(`\\b${section}\\b`),
+      `adopt no dice que «${section}» se queda`,
+    );
+  }
+});
+
+test('lo que adopt marca como git-ignored lo añade al .gitignore', () => {
+  const adopt = adoptSkill();
+  const tree = adopt.match(/```text\n([\s\S]*?)```/)[1];
+  const dirs = [];
+  const ignored = [];
+  for (const line of tree.split('\n')) {
+    const entry = line.match(/^(.*?)[├└]── (\S+)/);
+    if (!entry) continue;
+    const depth = entry[1].length / 4;
+    dirs.length = depth;
+    const rel = [...dirs, entry[2]].join('');
+    if (entry[2].endsWith('/')) dirs[depth] = entry[2];
+    if (line.includes('(git-ignored)')) ignored.push(rel);
+  }
+  assert.deepEqual(ignored, ['CLAUDE.local.md', '.claude/settings.local.json']);
+  const instruction = oneLine(adopt).match(/Añade (.*?) al `\.gitignore`/)?.[1];
+  assert.ok(instruction, 'adopt no dice qué añade al .gitignore');
+  for (const rel of ignored) {
+    assert.ok(instruction.includes(`\`${rel}\``), `falta ${rel}`);
+  }
+});
+
 test('la versión es la misma en plugin.json y en standard.json', () => {
   assert.equal(
     json(PLUGIN, '.claude-plugin', 'plugin.json').version,

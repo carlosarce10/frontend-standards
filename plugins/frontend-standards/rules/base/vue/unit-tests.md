@@ -2,7 +2,7 @@
 # conjunto: vue · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
   - '**/tests/unit/**'
-  - '**/*.spec.{ts,js}'
+  - '**/src/**/*.{spec,test}.{ts,js}'
   - '**/vitest.config.*'
 ---
 

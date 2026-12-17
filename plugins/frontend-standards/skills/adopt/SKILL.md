@@ -41,8 +41,10 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    proyecto ya tiene (linters, gestor de hooks de git y los nombres reales de
    sus scripts). Si `avisos` no está vacío, dilo antes de seguir; sin stack se
    adoptan sólo los conjuntos del núcleo. **Cómo está hoy:** corre los scripts
-   de `proyecto.scripts`, las pruebas y el build que ya existen, y anota cuáles
-   pasan. Lo que está en verde sigue en verde (paso 10).
+   de `proyecto.scripts` (formato, lint, estilos, tipos, pruebas, E2E y código
+   muerto, sólo los que comprueban) y el build, y anota cuáles pasan. Los de
+   `proyecto.formatea` reescriben el repo: no se corren. Lo que está en verde
+   sigue en verde (paso 10).
 3. **`.claude/standard.json`** desde la plantilla: la marca `estandar` tal
    cual, la versión de la base y los `conjuntos` de `detect.mjs` en `reglas`.
    Sin la marca, los hooks y `sync-rules` ignoran el proyecto. Si el typecheck
@@ -51,9 +53,10 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    corra.
 4. **`.claude/settings.json`.** Sin él, copia la plantilla; con él, une las
    listas `allow`, `ask` y `deny` de la plantilla sin quitar nada. En los dos
-   casos añade a `allow` y `deny` los `permisos` de `detect.mjs`: los del stack
-   y los de las herramientas que el proyecto tiene o que instala el paso 8,
-   ninguno más. Enseña el resultado antes de escribirlo.
+   casos añade a `allow` y `deny` los `permisos` de `detect.mjs`: los del stack,
+   los de las herramientas que el proyecto tiene o que instala el paso 8 y los
+   `npm run` con los nombres reales de sus scripts (la plantilla no nombra
+   ninguno), ninguno más. Enseña el resultado antes de escribirlo.
    - En `extraKnownMarketplaces`, el repo de GitHub del plugin. La fuente del
      marketplace `frontend-standards` sale en `claude plugin marketplace list`:
      si es GitHub, ese repo. Si es una carpeta, el plugin aún no está en
@@ -67,14 +70,20 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      ni el E2E de `verify`. Lo que no sepas queda como pregunta en el reporte.
    - Con él, no lo reemplaces. Haz un mapa sección por sección (se queda, pasa
      a una rule propia, sobra porque ya lo dice una rule base o una herramienta)
-     y pide confirmación antes de moverlo. Lleva el párrafo de la plantilla que
-     dice qué rule manda si una propia y una base se contradicen. Tiene que
-     quedar en 200 líneas o menos.
-   - Añade `CLAUDE.local.md` al `.gitignore`.
+     y pide confirmación antes de moverlo. La sección Git y «Antes de dar por
+     terminado un cambio» se quedan, con sus pasos de integración:
+     `/frontend-standards:ship` las lee para saber la rama principal, cómo se
+     integra y qué se verifica. Lleva el párrafo de la plantilla que dice qué
+     rule manda si una propia y una base se contradicen. Tiene que quedar en
+     200 líneas o menos.
+   - Añade `CLAUDE.local.md` y `.claude/settings.local.json` al `.gitignore`.
 6. **`AGENTS.md`** desde la plantilla, si no existe.
 7. **Registros.** Crea en `docs/` los que falten de la plantilla; los números
    de `TECH-DEBT.md` los pone el paso 10, no antes. Si el proyecto ya lleva sus
-   decisiones o su deuda en otro sitio, propón moverlas; no las dupliques.
+   decisiones o su deuda en otro sitio, propón moverlas; no las dupliques. Al
+   mover un archivo, busca con `git grep` quién lo cita: las citas en
+   documentación y configuración se cambian en el commit de la adopción, y las
+   del código fuente, en su propio commit (ver «Commits»).
 8. **Lint.**
    - El linter del stack (`paquete.lint`). Sin su configuración en el
      proyecto, copia lo de `paquete.copia` y ajústalo a las rutas reales: en
@@ -84,6 +93,16 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      Con una propia, compárala con el preset y propón cada regla que falte,
      una por una; no la reemplaces. Si `copia` está vacío, el stack aún no
      trae preset: se queda la del proyecto.
+   - **Una unión no afloja** (E-30). Antes de unir, guarda fuera del repo
+     `npx eslint --print-config <archivo>` (o `npx oxlint --print-config`) de
+     un archivo de cada tipo: un componente, un `.ts`, una prueba y una
+     configuración. Tras unir, repítelo y compara cada par con
+     `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/compare-rules.mjs" antes.json ahora.json`.
+     Lo que sale `apagada` o `aviso` vuelve a como lo tenía el proyecto, salvo
+     que otra regla haga lo mismo (`selector-class-pattern` por
+     `scss/selector-class-pattern`) o que no actúe en ese archivo: dilo en el
+     reporte. Lo que sale `opciones`, enséñalo y decide con la persona. Las
+     regex salen como `{}`: un patrón que cambia se compara a mano.
    - Igual con `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.config.js`:
      `CONFIG.vue`, `CONFIG.themeTriplets`, `CONFIG.vendorClasses` y
      `CONFIG.bemit` como los da `stylelint` en la salida de `detect.mjs`, más
@@ -95,23 +114,32 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      anchos escritos en un `@media` son deuda: se pagan como dice el paso 10,
      no en el commit de la adopción. El preset pide
      stylelint-config-standard-scss 17 o posterior; con una anterior, propón
-     subirla.
+     subirla. Con una configuración propia, la unión tampoco afloja: compara
+     `npx stylelint --print-config` de una hoja global y de un componente.
    - Prettier y el orden de imports (E-27). Primero `.prettierignore` (créalo
      si no existe): `.claude/rules/`, porque las rules base llegan tal cual y,
      formateadas con el estilo del proyecto, `sync-rules` las vería cambiadas
      en cada sincronización (las propias quedan también sin formatear), y lo
      generado que nadie edita a mano, como los tipos sacados de un contrato.
-   - Con configuración de Prettier, únele `plugins` e `importOrder` de
-     `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js`. Sin ella, con
-     Prettier ya instalado y el `.prettierignore` escrito, corre
+   - Una configuración de Prettier que ya existe se queda como está. Sin ella,
+     con Prettier ya instalado y el `.prettierignore` escrito, corre
      `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/prettier-style.mjs"`: da
      `semi`, `singleQuote` y `printWidth` del estilo que ya tiene el código, la
      combinación que menos archivos cambia. Enseña sus `candidatos` y escribe
-     `prettier.config.js` con esos tres, más `plugins` e `importOrder`.
-   - Desde ahí `npx prettier --check .` marca cada archivo con otro formato o
-     con los imports desordenados. El formateo va en su propio commit, después
-     de pagar la deuda (ver «Commits»): `npx prettier --write` con la lista
-     que da `--check`, y sólo con confirmación.
+     `prettier.config.js` con esos tres: entra en el commit de la adopción,
+     para que el hook de formato no use los valores por defecto de Prettier.
+   - El orden de imports (`plugins` e `importOrder` de
+     `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js`, y las dependencias
+     de `paquete.formateo`) entra en su propio commit, justo antes del
+     formateo (E-29). Encendido antes, el hook de formato y el pre-commit
+     reordenan cada archivo que toca un commit de deuda. Para la línea base,
+     instala esas dependencias con `npm install --no-save` (con confirmación,
+     como toda instalación), une las dos claves, corre `npx prettier --check .`
+     y vuelve a quitarlas: marca cada archivo con otro formato o con los
+     imports desordenados.
+   - El formateo va en su propio commit, después de pagar la deuda (ver
+     «Commits»): `npx prettier --write` con la lista que da `--check`, y sólo
+     con confirmación.
    - Código muerto: knip da por archivos sin uso los hooks propios de
      `.claude/hooks/`. Si el proyecto los tiene y no tiene configuración de
      knip (`proyecto.lint.knip`), copia `${CLAUDE_PLUGIN_ROOT}/presets/knip.json`;
@@ -119,10 +147,11 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      `index.html`.
    - `tsconfig`: si le falta `strict` o `verbatimModuleSyntax`, propón
      encenderlos. Los errores de tipos que aparezcan cuentan en la línea base.
-   - Une los scripts de `paquete.scripts` sin pisar los que existen ni repetir
-     uno que ya hace lo mismo con otro nombre (`lint:css` y `lint:styles`).
-     `detect.mjs` ya quitó los de herramientas que el proyecto no tiene (sin
-     Playwright, `test:e2e`) y armó `verify` con los pasos que quedan.
+   - Añade los scripts de `paquete.scripts`. `detect.mjs` ya quitó los que el
+     proyecto tiene, con ese nombre o con otro que corre lo mismo (`test:unit`
+     por `test`, `lint:css` por `lint:styles`), y los de herramientas que no
+     tiene (sin Playwright, `test:e2e`), y armó `verify` con los nombres
+     reales.
    - El pre-commit (`paquete.preCommit`: `prepare`, `lint-staged` y las
      `dependencias` que lo corren) no entra con los scripts ni se instala
      ahora. Sin gestor de hooks de git (`hooksDeGit`), se escribe e instala al
@@ -150,6 +179,14 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
       esta rama, en sus propios commits, que bajan su contador a cero antes de
       integrar (ver «Commits»). Si la de un script no cabe en un cambio que se
       revise de una vez, para y pregunta.
+    - La de `bemit` (clases sin prefijo en la hoja global y anchos en un
+      `@media`) es renombrar clases en hojas y plantillas. Si no cabe, la
+      persona puede dejarla como contador (E-31): `CONFIG.bemit` en `false`, la
+      copia de `${CLAUDE_PLUGIN_ROOT}/presets/stylelint.bemit.config.js`, el
+      script `lint:styles:bemit` (los archivos de `lint:styles` con
+      `--config stylelint.bemit.config.js`, fuera de `verify`), su permiso
+      `Bash(npm run lint:styles:bemit)` y su fila en `TECH-DEBT.md`. Es la
+      única deuda de un preset que se integra sin pagar.
     - Lo que ya estaba en rojo, y el código muerto, que no entra en `verify`
       hasta llegar a cero, se quedan en `TECH-DEBT.md` con sus puntos abiertos.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de
@@ -176,21 +213,29 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
 (`/frontend-standards:ship`), en este orden:
 
 1. **La adopción:** configuración, rules, registros y scripts. Ni código
-   fuente ni el pre-commit nuevo. `docs/TECH-DEBT.md` lleva los números del
-   paso 10, también los de lo que se paga en la rama.
+   fuente, ni el orden de imports, ni el pre-commit nuevo. `docs/TECH-DEBT.md`
+   lleva los números del paso 10, también los de lo que se paga en la rama.
 2. **La deuda:** un commit por cada script que el paso 10 dejó en rojo, hasta
    dejarlo en verde. Cada uno baja su contador en `TECH-DEBT.md` y borra sus
    puntos abiertos.
-3. **El formateo**, si el paso 8 lo propuso: sólo formato, y su contador a
+3. **Las citas**, si el paso 7 movió un registro que cita el código fuente:
+   sólo esas líneas. Va después de la deuda porque un pre-commit que ya
+   existía revisa con las reglas nuevas cada archivo que toca.
+4. **El orden de imports:** `plugins` e `importOrder` en la configuración de
+   Prettier y las dependencias de `paquete.formateo`, que se instalan en este
+   commit (E-29). Antes, el hook de formato y el pre-commit reordenarían cada
+   archivo que toca un commit de deuda, y `git blame` daría ese reordenado a
+   un commit que no se puede ignorar.
+5. **El formateo**, si el paso 8 lo propuso: sólo formato, y su contador a
    cero. Su SHA entra en `.git-blame-ignore-revs` en un commit aparte, justo
    después: un commit no puede llevar su propio SHA. Va después de la deuda
    porque un pre-commit que ya existía revisa con las reglas nuevas cada
    archivo que el formateo toca.
-4. **El pre-commit nuevo**, si el proyecto no tenía, o lo que le falte al suyo
-   de husky: `prepare`, `.husky/pre-commit`, el bloque de `lint-staged` y sus
-   dependencias, que se instalan en este commit. Antes, con la deuda
-   pendiente, rechazaría los commits que tocan esos archivos. Comprueba que
-   este commit pase por él.
+6. **El pre-commit nuevo**, si el proyecto no tenía, o lo que le falte al suyo
+   de husky: `prepare`, `.husky/pre-commit`, el bloque de `lint-staged` y las
+   dependencias de `paquete.preCommit`, que se instalan en este commit. Antes,
+   con la deuda pendiente, rechazaría los commits que tocan esos archivos.
+   Comprueba que este commit pase por él.
 
 ## Reporte
 
@@ -202,6 +247,7 @@ comparación de la línea base con lo que pasaba antes de empezar.
 
 - Reemplazar un `CLAUDE.md`, la configuración de un linter o un `settings.json`
   que ya existen.
+- Aflojar al unir un preset una regla que el proyecto ya cumplía (E-30).
 - Pagar la deuda en el commit de la adopción, o integrar con algo en rojo que
   antes estaba en verde (E-25).
 - Inventar el stack, los comandos o la estructura: se leen del repo.

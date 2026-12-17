@@ -30,6 +30,9 @@ let plainConfig;
 let plainByFile;
 // Y con el CONFIG por defecto, salvo un proyecto que no adopta `bemit`.
 let noBemitByFile;
+// La configuración aparte que mide la deuda de bemit, sobre esa misma sin
+// bemit (E-31).
+let bemitDebtByFile;
 
 const byFile = (entries) => new Map(entries);
 const STYLES = 'src/assets/styles';
@@ -61,7 +64,11 @@ before(async () => {
     overrideConfigFile: path.join(WORK, 'eslint.config.js'),
   });
   // Los hooks propios del proyecto también: `eslint .` entra en `.claude/`.
-  const eslintResults = await eslint.lintFiles(['src', '.claude/hooks']);
+  const eslintResults = await eslint.lintFiles([
+    'src',
+    'tests',
+    '.claude/hooks',
+  ]);
   eslintByFile = byFile(
     eslintResults.map((r) => [
       path.relative(WORK, r.filePath).split(path.sep).join('/'),
@@ -104,6 +111,19 @@ before(async () => {
     }),
   );
   noBemitByFile = await lintStyles('src/**/*.{scss,vue}', noBemitFile);
+
+  const bemitDebtFile = path.join(WORK, 'stylelint.bemit-debt.config.js');
+  const wrapper = fs.readFileSync(
+    path.join(PLUGIN, 'presets', 'stylelint.bemit.config.js'),
+    'utf8',
+  );
+  const importLine = "from './stylelint.config.js';";
+  assert.equal(wrapper.split(importLine).length, 2, 'importa el preset');
+  fs.writeFileSync(
+    bemitDebtFile,
+    wrapper.replace(importLine, "from './stylelint.nobemit.config.js';"),
+  );
+  bemitDebtByFile = await lintStyles('src/**/*.{scss,vue}', bemitDebtFile);
 });
 
 after(() => fs.rmSync(WORK, { recursive: true, force: true }));
@@ -120,6 +140,9 @@ test('ESLint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
     'src/shared/utils/notify.ts',
     // Un hook propio corre en Node.
     '.claude/hooks/report.mjs',
+    // Componentes de mentira dentro de una prueba: varios por archivo y sin
+    // valor por defecto en sus props.
+    'tests/unit/stubs.spec.ts',
   ]) {
     assert.deepEqual(eslintByFile.get(rel), [], rel);
   }
@@ -221,8 +244,42 @@ test(
       `${STYLES}/components/_card.scss`,
       `${STYLES}/components/_vendor.scss`,
       `${STYLES}/utilities/_visibility.scss`,
+      // calc() y clamp() que parten de un token, y el anillo con inset.
+      `${STYLES}/components/_derived.scss`,
     ]) {
       assert.deepEqual(stylelintByFile.get(rel), [], rel);
+    }
+  },
+);
+
+test(
+  'Stylelint: un calc() sin token y una sombra que no es anillo siguen fuera',
+  needsDeps,
+  () => {
+    assert.deepEqual(
+      stylelintByFile.get(`${STYLES}/components/_bad-derived.scss`),
+      [
+        'declaration-property-value-allowed-list',
+        'declaration-property-value-allowed-list',
+      ],
+    );
+  },
+);
+
+test(
+  'Stylelint: con bemit apagado, su deuda se mide con la configuración aparte',
+  needsDeps,
+  () => {
+    for (const rel of [
+      `${STYLES}/components/_bad-names.scss`,
+      'src/modules/orders/components/BadLayout.vue',
+    ]) {
+      assert.deepEqual(
+        bemitDebtByFile.get(rel),
+        stylelintByFile.get(rel),
+        `${rel}: lo mismo que con CONFIG.bemit encendido`,
+      );
+      assert.notDeepEqual(bemitDebtByFile.get(rel), noBemitByFile.get(rel));
     }
   },
 );

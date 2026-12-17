@@ -208,6 +208,16 @@ export default defineConfigWithVueTs(
     ],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Un componente de mentira sólo existe para montar al que se prueba: van
+    // varios por archivo y sus props no necesitan valor por defecto.
+    name: 'frontend-standards/pruebas',
+    files: ['**/*.{spec,test}.{ts,js}', 'tests/**'],
+    rules: {
+      'vue/one-component-per-file': 'off',
+      'vue/require-default-prop': 'off',
+    },
+  },
 
   {
     name: 'frontend-standards/componentes',

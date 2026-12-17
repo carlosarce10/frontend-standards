@@ -13,6 +13,7 @@ comando, nunca se estiman.
 | Errores de Stylelint                              | {{n}} | `npm run lint:styles`                                         |
 | Archivos sin formato                              | {{n}} | `npm run format:check`                                        |
 | Código muerto: archivos, exports y dependencias   | {{n}} | `npm run lint:dead`                                           |
+| Deuda de `bemit`, si quedó como contador          | {{n}} | `npm run lint:styles:bemit`                                   |
 | Excepciones `*-disable` del linter y de Stylelint | {{n}} | `grep -rE "(eslint\|oxlint\|stylelint)-disable" src \| wc -l` |
 
 ## Puntos abiertos

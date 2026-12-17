@@ -7,14 +7,14 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
 ## Qué trae
 
-| Pieza          | Qué es                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rules**      | 34 rules con `paths` en diez conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-forms` y `react-aria` |
-| **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                                                    |
-| **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                      |
-| **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)                                                |
-| **Presets**    | `stylelint.config.js`, `prettier.imports.js` (orden de imports) y `knip.json` para todo stack; ESLint en Vue y oxlint en React (`stacks/`)           |
-| **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI                                     |
+| Pieza          | Qué es                                                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rules**      | 34 rules con `paths` en diez conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-forms` y `react-aria`                                                  |
+| **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                                                                                                     |
+| **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                                                                       |
+| **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)                                                                                                 |
+| **Presets**    | `stylelint.config.js` (y `stylelint.bemit.config.js` para contar `bemit` aparte), `prettier.imports.js` (orden de imports) y `knip.json` para todo stack; ESLint en Vue y oxlint en React (`stacks/`) |
+| **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI                                                                                      |
 
 ## El estándar `.claude/` de un proyecto
 

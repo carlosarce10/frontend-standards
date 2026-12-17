@@ -477,3 +477,104 @@ install` instala para el usuario si no se le da `--scope`.
   ejecutarlos.
 - **Consecuencia:** con los dos encendidos, al cerrar bloquean los dos y un
   mismo hallazgo puede salir dos veces. Se acepta: es ruido, no un hueco.
+
+## E-29 · El orden de imports y las citas, después de la deuda
+
+- **Fecha:** 2026-12-17
+- **Decisión:** `plugins` e `importOrder` de Prettier, con su dependencia
+  (`paquete.formateo` de `detect.mjs`), entran en un commit propio justo antes
+  del formateo, no en el de la adopción. La línea base del formato se mide con
+  ellos puestos (`npm install --no-save` y las dos claves), y se quitan antes
+  del commit de la adopción. Las citas del código fuente a un registro que la
+  adopción movió van en su propio commit, después de la deuda.
+- **Por qué:** en el piloto Vue, con el orden de imports desde el commit de la
+  adopción, el `lint-staged` que ya tenía el proyecto reordenó los imports de 3
+  de los 4 archivos del commit de las citas (4 líneas pasaron a 9), de 1 de los
+  4 de la deuda de ESLint y de 2 de los 4 de la de Stylelint; el hook de formato
+  hacía lo mismo en vivo. `git blame` daba ese reordenado a commits que no se
+  pueden ignorar. Repetido en el clon sin las dos claves, el commit de la cita
+  cambió sólo su línea; con las claves en su commit y el formateo después, el
+  reordenado cayó en el commit de formato, y `git blame --ignore-rev` devolvió
+  las líneas a su commit original. El de las citas pasó antes de la deuda por
+  suerte: el pre-commit revisa con las reglas nuevas cada archivo que toca.
+- **Descartado:** apagar el hook de formato (`comprobaciones.formato`) durante
+  la rama, que no frena el pre-commit del proyecto; instalar la dependencia en
+  el commit de la adopción: sin las dos claves, knip la da por sin uso
+  (comprobado en el clon).
+- **Consecuencia:** la rama de la adopción gana dos commits. Sin configuración
+  de Prettier, `prettier.config.js` con `semi`, `singleQuote` y `printWidth`
+  sí entra en la adopción, para que el hook no formatee con los valores por
+  defecto; un archivo que toca un commit de deuda puede cambiar de formato con
+  él.
+
+## E-30 · Una unión con un preset no afloja el lint del proyecto
+
+- **Fecha:** 2026-12-17
+- **Decisión:** al unir el preset de ESLint, oxlint o Stylelint a una
+  configuración propia, una regla que el proyecto tenía encendida no se apaga
+  ni baja a aviso. `adopt` guarda `--print-config` de un archivo de cada tipo
+  antes y después de unir, y los compara con `skills/adopt/compare-rules.mjs`:
+  lo apagado o bajado vuelve a como estaba, y un cambio de opciones lo decide
+  la persona.
+- **Por qué:** en el piloto Vue la unión aflojó sin avisar. En ESLint,
+  `no-unused-vars` ganó el `^_` del preset; la sesión dijo que sólo aflojaba y
+  lo unió igual. En Stylelint, el preset apagaba 13 reglas que el proyecto
+  cumplía (las de líneas en blanco, `custom-property-pattern`,
+  `keyframes-name-pattern`, `color-hex-length`…), y
+  `selector-pseudo-class-no-unknown` pasó a aceptar `:deep`, `:slotted` y
+  `:global` en la hoja global. Las devolví a mano, comparando `--print-config`
+  de antes y de después, y el proyecto siguió en verde.
+- **Descartado:** quitar del preset las reglas que apaga, que cambia lo que
+  recibe un proyecto nuevo sin un piloto que lo mida; cargar ESLint y Stylelint
+  del proyecto dentro del script, que lo ata a sus versiones, cuando con la
+  salida de `--print-config` basta Node.
+- **Consecuencia:** `--print-config` escribe las regex como `{}`: un patrón que
+  cambia (`selector-class-pattern`, los tokens del preset) no se ve y se
+  compara a mano. «Opciones» incluye también cambios que aprietan. oxlint no
+  aplica sus `overrides` al archivo: el script los compara por sus `files`.
+  Una regla que sale apagada puede tener otra que hace lo mismo
+  (`scss/selector-class-pattern`) o no actuar en ese archivo; se dice en el
+  reporte.
+
+## E-31 · `bemit` puede quedar como contador
+
+- **Fecha:** 2026-12-17
+- **Decisión:** si la deuda de `bemit` no cabe en un cambio que se revise de
+  una vez, la persona puede dejar `CONFIG.bemit` en `false` y contarla aparte:
+  `presets/stylelint.bemit.config.js` arma la misma configuración con `bemit`
+  encendido (el preset exporta `CONFIG` y `stylelintConfig`), y
+  `npm run lint:styles:bemit`, fuera de `verify`, da su número a
+  `TECH-DEBT.md`. Las demás deudas siguen E-25.
+- **Por qué:** en el piloto Vue, `bemit` sacó 78 clases sin prefijo en la hoja
+  global y 52 anchos en un `@media`. Pagarlo es renombrar clases en hojas y
+  plantillas, no corregir lint. Se dejó apagado y contado aparte; para medirlo,
+  la sesión convirtió `stylelint.config.js` en una función y añadió una segunda
+  configuración, con lo que el archivo dejó de parecerse al preset. Con esa
+  forma en el preset, el proyecto sólo cambia `CONFIG.bemit` y copia un archivo
+  de diez líneas.
+- **Descartado:** pagarla antes de integrar como cualquier otra, que con
+  decenas de clases deja la adopción sin integrar; dejarla sin contar, que la
+  vuelve invisible; un interruptor por variable de entorno en el script, que no
+  se escribe igual en Windows.
+- **Consecuencia:** es una excepción a E-25 y la decide la persona en el paso
+  10, cuando `adopt` para y pregunta; no la propone por su cuenta.
+
+## E-32 · Los presets aceptan lo que sale de un token y los stubs de prueba
+
+- **Fecha:** 2026-12-17
+- **Decisión:** en el preset de Stylelint, `font-size`, `box-shadow` y
+  `border-radius` aceptan, además de un token, un `calc()`, `clamp()`, `min()`
+  o `max()` que parte de uno (`calc(var(--radius-md) - 2px)`), y el anillo de
+  foco vale también con `inset`. En el preset de Vue, en las pruebas
+  (`*.spec`, `*.test` y `tests/`) puede haber varios componentes por archivo, y
+  sus props no necesitan valor por defecto.
+- **Por qué:** en el piloto Vue, 4 de los 20 hallazgos de Stylelint eran de este
+  tipo, y la regla que ya tenía el proyecto aceptaba el `clamp`. El radio de una
+  pieza anidada (el de fuera menos el relleno) y un tamaño fluido siguen al
+  token, y el anillo por dentro es el mismo anillo de foco. Los 8 avisos de
+  ESLint en las pruebas eran componentes de mentira para montar el probado.
+- **Descartado:** un token por cada valor derivado, que llena `settings` de
+  tokens que sólo existen por la aritmética; aceptar cualquier `calc()`, que
+  deja pasar `calc(2px + 4px)`.
+- **Consecuencia:** basta con que el token aparezca dentro de la función:
+  `calc(100px + var(--radius-sm))` también pasa.

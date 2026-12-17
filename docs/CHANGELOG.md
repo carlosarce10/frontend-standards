@@ -105,6 +105,31 @@ Una entrada por versión del plugin, la más reciente arriba.
   `.prettierignore` y `sync-rules` ya no formatea las rules.
 - `adopt` propone apagar un hook del plugin sólo si el propio del proyecto
   corre lo mismo, con las mismas opciones (E-28).
+- Lo que salió del piloto Vue:
+  - El orden de imports entra en su propio commit, justo antes del formateo, y
+    las citas del código a un registro movido, después de la deuda (E-29). Su
+    dependencia sale aparte en `paquete.formateo`.
+  - Una unión con un preset no afloja el lint del proyecto (E-30):
+    `skills/adopt/compare-rules.mjs` compara `--print-config` de antes y de
+    después y lista lo que se apaga, baja a aviso o cambia de opciones.
+  - `bemit` puede quedar como contador si la persona lo decide (E-31): el preset
+    de Stylelint exporta `CONFIG` y `stylelintConfig`, y
+    `presets/stylelint.bemit.config.js` mide su deuda aparte.
+  - El preset de Stylelint acepta un `calc()` o `clamp()` que parte de un token
+    y el anillo de foco con `inset`; el de Vue deja varios componentes de
+    mentira por prueba, sin valor por defecto en sus props (E-32).
+  - `detect.mjs` reconoce los scripts de formato, pruebas y E2E por su comando:
+    `verify` usa los nombres reales (`test:unit` en vez de proponer `test`), un
+    `build:server` con `tsc` ya no cuenta como script de tipos, y los permisos
+    `npm run` salen con esos nombres. La plantilla de `settings.json` ya no
+    nombra scripts. Los que reescriben (`--fix`, `--write`) quedan fuera de
+    `proyecto.scripts`, que `adopt` corre para la línea base: el de formatear
+    todo el repo sale en `proyecto.formatea` y se niega en los permisos.
+  - `vue/unit-tests.md` y `react-tests.md` ya no cargan en las pruebas E2E ni
+    en las de otro paquete del repo: sus `paths` piden `tests/unit/` o `src/`.
+  - `adopt` conserva la sección Git y «Antes de dar por terminado un cambio»
+    del `CLAUDE.md`, que lee `ship`, y añade también
+    `.claude/settings.local.json` al `.gitignore`.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

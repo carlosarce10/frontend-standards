@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   detect,
   stacks,
@@ -203,11 +203,20 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
       'Bash(npx vue-tsc *)',
       'Bash(npx stylelint *)',
       'Bash(npx vitest run *)',
+      'Bash(npm run format:check)',
+      'Bash(npm run lint)',
+      'Bash(npm run lint:styles)',
+      'Bash(npm run typecheck)',
+      'Bash(npm run test)',
+      'Bash(npm run build)',
       'Bash(npm run test:e2e)',
+      'Bash(npm run lint:dead)',
+      'Bash(npm run verify)',
     ],
     deny: [
       'Bash(npx playwright codegen*)',
       'Bash(npx playwright show-report*)',
+      'Bash(npm run format)',
     ],
   });
   assert.equal(r.proyecto.hooksDeGit, 'husky');
@@ -218,12 +227,149 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
     knip: 'knip.json',
   });
   assert.deepEqual(r.proyecto.scripts, {
+    formato: [],
     lint: ['lint'],
     estilos: ['lint:styles'],
     tipos: ['typecheck'],
+    pruebas: [],
+    e2e: [],
     muerto: [],
   });
   assert.deepEqual(r.avisos, []);
+});
+
+test('scripts con otros nombres: verify y los permisos usan los del proyecto', () => {
+  // Como la cafetería del piloto Vue: pruebas en `test:unit`, un `typecheck`
+  // compuesto y un build del servidor que corre `tsc` y emite.
+  project({
+    scripts: {
+      build: 'npm run build:server && npm run build:client',
+      'build:server': 'tsc',
+      'build:client': 'vite build --config frontend/vite.config.ts',
+      'build:e2e': 'vite build --config frontend/vite.config.ts --mode e2e',
+      typecheck: 'tsc --noEmit && vue-tsc --noEmit -p frontend/tsconfig.json',
+      'test:unit': 'vitest run --config frontend/vitest.config.ts',
+      'test:unit:watch': 'vitest --config frontend/vitest.config.ts',
+      'test:e2e': 'npm run build:e2e && playwright test',
+      lint: 'eslint . --max-warnings 0',
+      'lint:fix': 'eslint . --fix',
+      'lint:styles': 'stylelint "frontend/src/**/*.{vue,scss}"',
+      'prettier:fix': 'prettier --write .',
+      'prettier:check': 'prettier --check .',
+    },
+    dependencies: { vue: '^3.5.0' },
+    devDependencies: {
+      typescript: '~6.0.0',
+      vitest: '^5.1.0',
+      '@playwright/test': '^1.66.0',
+    },
+  });
+  const r = detect({ proyecto });
+  // `adopt` corre estos en el paso 2: sólo comprueban, ninguno reescribe.
+  assert.deepEqual(r.proyecto.scripts, {
+    formato: ['prettier:check'],
+    lint: ['lint'],
+    estilos: ['lint:styles'],
+    tipos: ['typecheck'],
+    pruebas: ['test:unit'],
+    e2e: ['test:e2e'],
+    muerto: [],
+  });
+  assert.deepEqual(r.proyecto.formatea, ['prettier:fix']);
+  // Ni `test`, ni `format`, ni `format:check` repetidos con otro nombre.
+  for (const script of ['test', 'format', 'format:check', 'test:e2e']) {
+    assert.ok(!(script in r.paquete.scripts), script);
+  }
+  assert.equal(
+    r.paquete.scripts.verify,
+    'npm run prettier:check && npm run lint && npm run lint:styles && npm run typecheck && npm run test:unit && npm run build && npm run test:e2e',
+  );
+  const npmRun = (list) => list.filter((p) => p.startsWith('Bash(npm run '));
+  assert.deepEqual(npmRun(r.permisos.allow), [
+    'Bash(npm run prettier:check)',
+    'Bash(npm run lint)',
+    'Bash(npm run lint:styles)',
+    'Bash(npm run typecheck)',
+    'Bash(npm run test:unit)',
+    'Bash(npm run build)',
+    'Bash(npm run test:e2e)',
+    'Bash(npm run lint:dead)',
+    'Bash(npm run verify)',
+  ]);
+  assert.deepEqual(npmRun(r.permisos.deny), ['Bash(npm run prettier:fix)']);
+});
+
+test('un typecheck con --build sigue siendo el script de tipos', () => {
+  project({
+    scripts: { 'type-check': 'vue-tsc --build --force', build: 'vite build' },
+    dependencies: { vue: '^3.5.0' },
+    devDependencies: { typescript: '~6.0.0' },
+  });
+  const r = detect({ proyecto });
+  assert.deepEqual(r.proyecto.scripts.tipos, ['type-check']);
+  assert.ok(!('typecheck' in r.paquete.scripts), 'typecheck repetido');
+  assert.match(r.paquete.scripts.verify, /npm run type-check && /);
+});
+
+test('la plantilla de settings.json no nombra scripts: salen de detect.mjs', () => {
+  const { permissions } = JSON.parse(
+    fs.readFileSync(path.join(PLUGIN, 'templates', 'settings.json'), 'utf8'),
+  );
+  for (const list of ['allow', 'ask', 'deny']) {
+    assert.deepEqual(
+      permissions[list].filter((p) => p.includes('npm run')),
+      [],
+      list,
+    );
+  }
+});
+
+test('el orden de imports se instala aparte, con el formateo (E-29)', async () => {
+  project({ dependencies: { vue: '^3.5.0' } });
+  const { paquete } = detect({ proyecto });
+  const preset = (
+    await import(
+      pathToFileURL(path.join(PLUGIN, 'presets', 'prettier.imports.js'))
+    )
+  ).default;
+  assert.deepEqual(paquete.formateo.dependencias, preset.plugins);
+  for (const dep of preset.plugins) {
+    assert.ok(!paquete.dependencias.includes(dep), `${dep} con lo demás`);
+  }
+});
+
+test('cada grupo que detect.mjs aparta tiene su commit en adopt, después de la deuda', () => {
+  project({ dependencies: { vue: '^3.5.0' } });
+  const { paquete } = detect({ proyecto });
+  const groups = Object.entries(paquete)
+    .filter(([, v]) => Array.isArray(v?.dependencias))
+    .map(([name]) => name)
+    .sort();
+  assert.deepEqual(groups, ['formateo', 'preCommit']);
+  const adopt = fs.readFileSync(
+    path.join(PLUGIN, 'skills', 'adopt', 'SKILL.md'),
+    'utf8',
+  );
+  const commits = adopt.slice(
+    adopt.indexOf('## Commits'),
+    adopt.indexOf('## Reporte'),
+  );
+  const items = commits.split(/\n(?=\d+\. \*\*)/).slice(1);
+  const titles = items.map((item) => item.match(/^\d+\. \*\*(.+?):?\*\*/)[1]);
+  // E-25 y E-29: nada de lo que reformatea ni del pre-commit antes de la deuda.
+  assert.deepEqual(titles, [
+    'La adopción',
+    'La deuda',
+    'Las citas',
+    'El orden de imports',
+    'El formateo',
+    'El pre-commit nuevo',
+  ]);
+  const debt = titles.indexOf('La deuda');
+  for (const group of groups) {
+    const at = items.findIndex((item) => item.includes(`paquete.${group}`));
+    assert.ok(at > debt, `paquete.${group}: sin commit después de la deuda`);
+  }
 });
 
 test('Vue sin Vuetify ni Sass no trae sus conjuntos, tripletes ni clases', () => {
@@ -292,11 +438,17 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
     knip: null,
   });
   assert.deepEqual(r.proyecto.scripts, {
+    formato: [],
     lint: ['lint:js'],
     estilos: ['lint:css'],
     tipos: ['typecheck'],
+    pruebas: [],
+    e2e: [],
     muerto: ['lint:dead'],
   });
+  // `lint:css` ya hace lo de `lint:styles`: no se repite con otro nombre.
+  assert.ok(!('lint:styles' in r.paquete.scripts));
+  assert.match(r.paquete.scripts.verify, /npm run lint && npm run lint:css &&/);
 });
 
 test('sin Playwright ni Vitest, ni sus scripts, ni sus pasos de verify, ni sus permisos', () => {
@@ -314,8 +466,19 @@ test('sin Playwright ni Vitest, ni sus scripts, ni sus pasos de verify, ni sus p
   );
   // Stylelint lo instala la adopción (está en las dependencias del paquete).
   assert.deepEqual(r.permisos, {
-    allow: ['Bash(npx oxlint*)', 'Bash(npx tsc *)', 'Bash(npx stylelint *)'],
-    deny: [],
+    allow: [
+      'Bash(npx oxlint*)',
+      'Bash(npx tsc *)',
+      'Bash(npx stylelint *)',
+      'Bash(npm run format:check)',
+      'Bash(npm run lint)',
+      'Bash(npm run lint:styles)',
+      'Bash(npm run typecheck)',
+      'Bash(npm run build)',
+      'Bash(npm run lint:dead)',
+      'Bash(npm run verify)',
+    ],
+    deny: ['Bash(npm run format)'],
   });
 });
 

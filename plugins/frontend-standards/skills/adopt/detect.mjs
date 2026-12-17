@@ -58,13 +58,36 @@ const CONFIGS = {
   knip: /^\.?knip(?:\.config)?\.(?:jsonc?|[cm]?[jt]s)$/,
 };
 
-// Qué herramienta corre cada script, por su comando.
+// Qué paso corre cada script, por su comando: las comprobaciones son las
+// claves de `proyecto.scripts`, y `formatea` (reescribe todo el repo) va
+// aparte, en `proyecto.formatea`, para que `adopt` no lo corra.
 const TOOLS = {
+  formato: /\bprettier\b[^&|;]*\s--(?:check|list-different)\b/,
+  formatea: /\bprettier\b[^&|;]*\s--write\b/,
   lint: /\b(?:eslint|oxlint)\b/,
   estilos: /\bstylelint\b/,
   tipos: /\b(?:vue-tsc|tsc)\b/,
+  pruebas: /\b(?:vitest|jest)\b/,
+  e2e: /\bplaywright test\b/,
   muerto: /\bknip\b/,
 };
+// Los pasos que comprueban algo; `formatea` reescribe y no lo es.
+const CHECKS = Object.keys(TOOLS).filter((kind) => kind !== 'formatea');
+
+/** El paso que corre un comando, o null. */
+const kindOf = (command) =>
+  Object.keys(TOOLS).find((kind) => TOOLS[kind].test(command)) ?? null;
+
+// Un script de build, de vigilancia o de desarrollo no es una comprobación
+// aunque corra la herramienta: `build:server` con `tsc` emite, y
+// `test:unit:watch` no termina. Uno que arregla o reescribe (`--fix`,
+// `--write`) tampoco. Un build que también corre `tsc` no es el de tipos;
+// `--build` es un flag de tsc y no cuenta.
+function isCheck(kind, name, command) {
+  if (/\b(?:build|watch|dev)\b/.test(name)) return false;
+  if (/--(?:watch|fix|write)\b/.test(command)) return false;
+  return kind !== 'tipos' || !/(?<!-)\bbuild\b/.test(command);
+}
 
 function gitHooks(proyecto, deps) {
   const has = (name) => fs.existsSync(path.join(proyecto, name));
@@ -117,16 +140,20 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     ]),
   );
   const projectScripts = manifest.scripts ?? {};
+  const named = (test) =>
+    Object.entries(projectScripts)
+      .filter(([name, command]) => test(name, command))
+      .map(([name]) => name);
   const scripts = Object.fromEntries(
-    Object.entries(TOOLS).map(([kind, re]) => {
-      const found = Object.entries(projectScripts).filter(([, command]) =>
-        re.test(command),
-      );
-      // Un build que también corre `tsc` no es el script de tipos si hay otro.
-      const plain = found.filter(([, command]) => !/\bbuild\b/.test(command));
-      return [kind, (plain.length ? plain : found).map(([name]) => name)];
-    }),
+    CHECKS.map((kind) => [
+      kind,
+      named(
+        (name, command) =>
+          TOOLS[kind].test(command) && isCheck(kind, name, command),
+      ),
+    ]),
   );
+  const formatea = named((_, command) => TOOLS.formatea.test(command));
   const hooksDeGit = gitHooks(proyecto, deps);
 
   const paquete = stack && packageOf(stack, plugin, projectScripts, hooksDeGit);
@@ -135,8 +162,16 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     ...deps,
     ...(paquete?.dependencias ?? []).map(packageName),
   ]);
+  // Los scripts con sus nombres reales: los del proyecto si ya hacen lo mismo,
+  // y si no, los que propone el paquete.
+  let real = { checks: [], formatea: [] };
   if (paquete) {
-    paquete.scripts = resolveScripts(paquete.scripts, tools, projectScripts);
+    ({ scripts: paquete.scripts, ...real } = resolveScripts(
+      paquete.scripts,
+      tools,
+      projectScripts,
+      { ...scripts, formatea },
+    ));
   }
 
   const permisos = { allow: [...(stack?.permisos ?? [])], deny: [] };
@@ -145,6 +180,18 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     permisos.allow.push(...allow);
     permisos.deny.push(...deny);
   }
+  // `npm run` con los nombres reales: la plantilla no nombra scripts.
+  const npmRun = (names) =>
+    [...new Set(names)].map((n) => `Bash(npm run ${n})`);
+  const hasVerify = Boolean(paquete) || 'verify' in projectScripts;
+  permisos.allow.push(
+    ...npmRun([
+      ...real.checks,
+      ...CHECKS.flatMap((kind) => scripts[kind]),
+      ...(hasVerify ? ['verify'] : []),
+    ]),
+  );
+  permisos.deny.push(...npmRun([...real.formatea, ...formatea]));
 
   return {
     stack: stack?.stack ?? null,
@@ -163,20 +210,25 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     },
     paquete,
     permisos,
-    proyecto: { lint, hooksDeGit, scripts },
+    proyecto: { lint, hooksDeGit, scripts, formatea },
     avisos,
   };
 }
 
 // Lo que corre el pre-commit: se instala con él y no con lo demás.
 const PRE_COMMIT = ['husky', 'lint-staged'];
+// El plugin de Prettier del orden de imports (presets/prettier.imports.js).
+const FORMATEO = ['@ianvs/prettier-plugin-sort-imports'];
 
 /**
  * El paquete del stack con sus scripts sin resolver todavía. El pre-commit
  * (`prepare`, `lint-staged` y las dependencias que lo corren) va aparte: entra
  * en el último commit de la adopción, con la deuda pagada (E-25). Instaladas
  * antes, sin su configuración, knip las da por sin uso. Con lefthook, ni husky
- * ni lint-staged: el proyecto ya tiene su gestor de hooks de git.
+ * ni lint-staged: el proyecto ya tiene su gestor de hooks de git. El orden de
+ * imports también va aparte, en el commit que lo enciende justo antes del
+ * formateo (E-29): encendido antes, el hook de formato y el pre-commit
+ * reordenarían cada archivo que toca un commit de deuda.
  */
 function packageOf(stack, plugin, projectScripts, hooksDeGit) {
   const rel = (file) => path.relative(plugin, path.join(stack.dir, file));
@@ -184,6 +236,7 @@ function packageOf(stack, plugin, projectScripts, hooksDeGit) {
   const own = hooksDeGit === 'lefthook';
   const { prepare, ...scripts } = pkg.scripts;
   const runsPreCommit = (d) => PRE_COMMIT.includes(packageName(d));
+  const sortsImports = (d) => FORMATEO.includes(packageName(d));
   return {
     lint: stack.lint,
     copia: stack.copia.map((c) => ({ de: rel(c.de), a: c.a })),
@@ -196,26 +249,66 @@ function packageOf(stack, plugin, projectScripts, hooksDeGit) {
           'lint-staged': pkg['lint-staged'],
           dependencias: pkg.devDependencies.filter(runsPreCommit),
         },
-    dependencias: pkg.devDependencies.filter((d) => !runsPreCommit(d)),
+    formateo: { dependencias: pkg.devDependencies.filter(sortsImports) },
+    dependencias: pkg.devDependencies.filter(
+      (d) => !runsPreCommit(d) && !sortsImports(d),
+    ),
   };
 }
 
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * Los scripts del paquete sin los de herramientas que no habrá (`{ "si": … }`)
- * y `verify` encadenando sólo los pasos que existen, en el paquete o en el
- * proyecto (el `build` es del proyecto).
+ * Los scripts que se proponen y `verify` con los nombres reales. Un script del
+ * paquete no se propone si el proyecto ya lo tiene, con ese nombre o con otro
+ * que corre lo mismo (`test:unit` en vez de `test`), ni si es de una
+ * herramienta que no habrá (`{ "si": … }`); uno que sólo usa otro del paquete
+ * (`build:e2e` en `test:e2e`) se propone sólo con ése. `verify` encadena los
+ * pasos que existen, en el paquete o en el proyecto (el `build` es del
+ * proyecto). Devuelve también los nombres reales de las comprobaciones y del
+ * formateo de todo el repo, para los permisos.
  */
-function resolveScripts({ scripts, verify }, tools, projectScripts) {
+function resolveScripts({ scripts, verify }, tools, projectScripts, found) {
+  const commandOf = (value) =>
+    typeof value === 'string' ? value : value.valor;
   const out = {};
+  const real = {};
   for (const [name, value] of Object.entries(scripts)) {
-    if (typeof value === 'string') out[name] = value;
-    else if (tools.has(value.si)) out[name] = value.valor;
+    const kind = kindOf(commandOf(value));
+    if (name in projectScripts) real[name] = name;
+    else if (kind && found[kind].length) real[name] = found[kind][0];
+    else if (typeof value === 'string' || tools.has(value.si)) {
+      real[name] = name;
+      out[name] = commandOf(value);
+    }
   }
-  out.verify = verify
-    .filter((name) => name in out || name in projectScripts)
-    .map((name) => `npm run ${name}`)
-    .join(' && ');
-  return out;
+  for (const name of Object.keys(out)) {
+    const uses = new RegExp(`\\bnpm run ${escapeRe(name)}(?![\\w:-])`);
+    const users = Object.keys(scripts).filter(
+      (other) => other !== name && uses.test(commandOf(scripts[other])),
+    );
+    if (users.length && !users.some((user) => user in out)) {
+      delete out[name];
+      delete real[name];
+    }
+  }
+  const steps = [
+    ...new Set(
+      verify
+        .map((name) => real[name] ?? (name in projectScripts ? name : null))
+        .filter(Boolean),
+    ),
+  ];
+  out.verify = steps.map((name) => `npm run ${name}`).join(' && ');
+  const named = (wanted) =>
+    Object.entries(real)
+      .filter(([name]) => wanted(kindOf(commandOf(scripts[name]))))
+      .map(([, realName]) => realName);
+  return {
+    scripts: out,
+    checks: [...steps, ...named((kind) => CHECKS.includes(kind))],
+    formatea: named((kind) => kind === 'formatea'),
+  };
 }
 
 function main() {

@@ -6,5 +6,6 @@
   "author": {
     "name": "Carlos Arce"
   },
+  "license": "MIT",
   "keywords": ["ui", "ux", "vue", "vuetify", "design-system", "rules"]
 }

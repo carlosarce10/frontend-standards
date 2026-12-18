@@ -22,18 +22,6 @@ lleva a un proyecto los cita. El formato es el de
   archivo que entra en un commit.
 - **Qué se decidió:** nada todavía. Formatear antes de la deuda lo impide E-25.
 
-### 🟡 I-2 · Los `allow` que escribe `adopt` no se han visto conceder nada
-
-- **Dónde:** `skills/adopt/detect.mjs` (`permisos`) y `templates/settings.json`.
-- **Qué pasa y cómo se reproduce:** Claude Code ignora los `permissions.allow`
-  del `settings.json` de un proyecto mientras su carpeta no sea de confianza,
-  y avisa por la salida de error («Ignoring N permissions.allow entries… this
-  workspace has not been trusted»). Los `deny` sí se aplican. Los dos pilotos
-  corrieron con `claude -p` en clones nuevos, con `--allowedTools` en el
-  lanzador: sólo se vieron actuar los `deny`.
-- **Qué se decidió:** falta repetir la prueba de permisos en una carpeta de
-  confianza.
-
 ### 🟡 I-3 · `adopt` no dice cómo lee el git local `.git-blame-ignore-revs`
 
 - **Dónde:** `skills/adopt/SKILL.md` («Commits», el formateo) y la sección Git
@@ -55,4 +43,8 @@ lleva a un proyecto los cita. El formato es el de
 
 ## Resueltos
 
-Ninguno.
+- I-2 · Los `allow` que escribe `adopt` no se habían visto conceder nada — sin
+  cambio en el plugin: Claude Code ignora los `allow` de un proyecto cuya
+  carpeta no es de confianza; con el clon de confianza, `npm run typecheck` y
+  `npm run lint*` pasaron, `.env` y un comando fuera de las listas se negaron,
+  2026-12-17

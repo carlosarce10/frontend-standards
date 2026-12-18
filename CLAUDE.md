@@ -19,6 +19,7 @@ plugins/frontend-standards/
 └── templates/                    # lo que adopt copia a un proyecto, sin nada de un stack
 tests/                            # node:test; fixtures/ para los presets
 docs/                             # DECISIONS.md, ISSUES.md y CHANGELOG.md
+.github/workflows/ci.yml          # npm ci y npm test, con Node 22 y 24
 ```
 
 ## Comandos

@@ -503,6 +503,165 @@ test('con lefthook, ni husky, ni lint-staged, ni prepare', () => {
   );
 });
 
+// E-35: el orden alternativo de «Commits» se decide con la clave de detect.mjs.
+test('adopt adelanta el formateo con la clave que da detect.mjs', () => {
+  project({ dependencies: { vue: '^3.5.0' } });
+  assert.ok('preCommitFormatea' in detect({ proyecto }).proyecto);
+  const adopt = fs
+    .readFileSync(path.join(PLUGIN, 'skills', 'adopt', 'SKILL.md'), 'utf8')
+    .replace(/\s+/g, ' ');
+  const commits = adopt.slice(
+    adopt.indexOf('## Commits'),
+    adopt.indexOf('## Reporte'),
+  );
+  const at = commits.indexOf('**Si el pre-commit del proyecto ya formatea**');
+  assert.ok(at >= 0, 'adopt no tiene el orden alternativo');
+  const variant = commits.slice(at);
+  assert.match(variant, /`proyecto\.preCommitFormatea`/);
+  assert.match(variant, /los commits 4 y 5 y el del SHA van primero/);
+  // Los números señalan el orden de imports y el formateo.
+  assert.match(commits, / 4\. \*\*El orden de imports:\*\*/);
+  assert.match(commits, / 5\. \*\*El formateo\*\*/);
+});
+
+// E-35: con un pre-commit propio que formatea, `adopt` formatea antes de la
+// adopción. Se lee del texto de cada fuente; un lint-staged en JS que no lo
+// escribe tal cual queda en null, y avisa.
+test('detecta si el pre-commit del proyecto ya formatea', () => {
+  const husky = { devDependencies: { husky: '^9.1.0' } };
+  const lintStaged = { '.husky/pre-commit': 'npx lint-staged\n' };
+  const cases = [
+    {
+      name: 'sin gestor de hooks de git',
+      manifest: { 'lint-staged': { '*': 'prettier --write' } },
+      expected: false,
+    },
+    {
+      name: 'lint-staged en package.json',
+      manifest: {
+        ...husky,
+        'lint-staged': {
+          '*.ts': ['eslint --fix', 'prettier --write --ignore-unknown'],
+        },
+      },
+      files: lintStaged,
+      expected: true,
+    },
+    {
+      name: 'lint-staged sin Prettier',
+      manifest: { ...husky, 'lint-staged': { '*.ts': 'eslint --fix' } },
+      files: lintStaged,
+      expected: false,
+    },
+    {
+      name: 'lint-staged que sólo comprueba',
+      manifest: { ...husky, 'lint-staged': { '*': 'prettier --check' } },
+      files: lintStaged,
+      expected: false,
+    },
+    {
+      name: 'lint-staged en YAML, con -w',
+      manifest: husky,
+      files: {
+        ...lintStaged,
+        '.lintstagedrc.yml': "'*.ts':\n  - prettier -w\n",
+      },
+      expected: true,
+    },
+    {
+      name: 'el hook corre el script que formatea',
+      manifest: { ...husky, scripts: { format: 'prettier --write .' } },
+      files: { '.husky/pre-commit': 'npm run format\n' },
+      expected: true,
+    },
+    {
+      name: 'el hook corre otro script con el mismo prefijo',
+      manifest: {
+        ...husky,
+        scripts: {
+          format: 'prettier --write .',
+          'format:check': 'prettier --check .',
+        },
+      },
+      files: { '.husky/pre-commit': 'npm run format:check\n' },
+      expected: false,
+    },
+    {
+      name: 'lefthook',
+      manifest: {},
+      files: {
+        'lefthook.yml':
+          'pre-commit:\n  commands:\n    format:\n      run: npx prettier --write {staged_files}\n',
+      },
+      expected: true,
+    },
+    {
+      name: 'el hook corre un script que corre lint-staged',
+      manifest: {
+        ...husky,
+        scripts: { precommit: 'lint-staged' },
+        'lint-staged': { '*': 'prettier --write' },
+      },
+      files: { '.husky/pre-commit': 'npm run precommit\n' },
+      expected: true,
+    },
+    {
+      name: 'husky 4, en package.json',
+      manifest: {
+        devDependencies: { husky: '^4.3.0' },
+        husky: { hooks: { 'pre-commit': 'lint-staged' } },
+        'lint-staged': { '*.js': 'prettier --write' },
+      },
+      expected: true,
+    },
+    {
+      name: 'lefthook en JSON',
+      manifest: {},
+      files: {
+        'lefthook.json':
+          '{"pre-commit":{"commands":{"f":{"run":"npx prettier --write {staged_files}"}}}}\n',
+      },
+      expected: true,
+    },
+    {
+      name: 'lefthook sin una configuración que se encuentre',
+      manifest: { devDependencies: { lefthook: '^1.11.0' } },
+      expected: null,
+    },
+    {
+      name: 'lint-staged en JS que lo escribe',
+      manifest: husky,
+      files: {
+        ...lintStaged,
+        'lint-staged.config.js':
+          "export default { '*.ts': 'prettier --write' }\n",
+      },
+      expected: true,
+    },
+    {
+      name: 'lint-staged en JS que no lo escribe',
+      manifest: husky,
+      files: {
+        ...lintStaged,
+        '.lintstagedrc.mjs':
+          "const tool = 'prettier'\nexport default { '*.ts': (f) => `${tool} --write ${f}` }\n",
+      },
+      expected: null,
+    },
+  ];
+  for (const { name, manifest, files = {}, expected } of cases) {
+    proyecto = fs.mkdtempSync(path.join(TMP, 'case-'));
+    project(manifest, files);
+    const r = detect({ proyecto });
+    assert.equal(r.proyecto.preCommitFormatea, expected, name);
+    assert.equal(
+      r.avisos.some((a) => a.includes('E-35')),
+      expected === null,
+      `${name}: aviso`,
+    );
+  }
+});
+
 test('React sin React Hook Form ni React Aria no trae sus conjuntos', () => {
   project({ dependencies: { react: '^19.3.0' } });
   assert.deepEqual(detect({ proyecto }).conjuntos, ['common', 'ux', 'react']);

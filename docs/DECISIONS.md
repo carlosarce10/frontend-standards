@@ -642,3 +642,59 @@ install` instala para el usuario si no se le da `--scope`.
 - **Consecuencia:** quien clona el repo pone la opción a mano, una vez; si no
   lo hace, `git blame` en local da el commit de formato, como antes. Un
   `CLAUDE.md` que ya existía gana una frase en su sección Git.
+
+## E-35 · Con un pre-commit propio que formatea, el formateo va antes de la adopción
+
+- **Fecha:** 2026-12-18
+- **Decisión:** si el pre-commit que ya tiene el proyecto formatea con Prettier
+  (`proyecto.preCommitFormatea` de `detect.mjs`) y `npx prettier --check .`,
+  con el orden de imports puesto, marca archivos, `adopt` hace primero el
+  commit del orden de imports (con el `.prettierignore` y, sin configuración
+  de Prettier, la de `prettier-style.mjs`), el del formateo y el de su SHA,
+  antes de escribir nada de la adopción. Sólo si lo que corre el pre-commit
+  estaba en verde; si no, sigue el orden de E-25. `detect.mjs` lo lee del texto
+  del hook (`.husky/pre-commit`, el de husky 4 en `package.json` o la
+  configuración de lefthook), de los scripts que llama, un nivel, y, si corre
+  lint-staged, de su configuración en `package.json`, JSON o YAML. Cuando
+  leyendo texto no se sabe (un lint-staged en JS que no lo escribe tal cual,
+  lefthook sin una configuración que se encuentre) da `null` y avisa, y
+  `adopt` pregunta.
+- **Por qué:** un `lint-staged` con `prettier --write` formatea entero cada
+  archivo de un commit de deuda (I-1). En el clon del piloto React, con ese
+  pre-commit simulado como si fuera del proyecto (el del stack, sin Stylelint,
+  que no tenía) y 25 archivos sin formatear, metió 70 líneas añadidas y 13
+  quitadas que no eran de la deuda en 5 de sus 10 archivos. En el orden de
+  E-35, en ese mismo clon:
+  - el commit del orden de imports y el del formateo (33 archivos) pasaron por
+    el pre-commit con las reglas de antes, que no les cambió nada, y el de
+    formato sólo tocó los archivos que marcaba `--list-different`;
+  - la adopción y los dos commits de deuda pasaron por el pre-commit con las
+    reglas nuevas, también sin cambios, y los de deuda salieron iguales a los
+    originales;
+  - con `.git-blame-ignore-revs`, `git blame` devolvió a su commit las 384
+    líneas del formateo salvo 5; con el orden de E-25 quedaban también 5.
+
+  El clon del piloto Vue no tenía más formato pendiente que el orden de
+  imports, así que no prueba I-1, pero sí que el orden de E-35 pasa un
+  `lint-staged` real, que corre `eslint --fix` y `prettier --write`: el orden
+  de imports reordenó 153 archivos, con el pre-commit sin cambiar nada en
+  ningún commit, y `git blame` devolvió las 253 líneas. E-25 y E-33
+  descartaron formatear antes de la deuda porque el pre-commit revisa con las
+  reglas nuevas cada archivo que el formateo toca; antes de la adopción esas
+  reglas aún no están.
+
+- **Descartado:** quitar `prettier --write` del `lint-staged` del proyecto
+  durante la rama y devolverlo en el commit de formato: toca su pre-commit,
+  depende de que la skill lo devuelva y se queda quitado si la persona rechaza
+  el formateo, como el interruptor que E-33 no quiso apagar. Dejarlo como
+  estaba y avisarlo en el reporte. Formatear antes de la adopción en todo
+  proyecto: sin un pre-commit que formatee no hace falta, y el orden de E-25
+  deja el formateo con la deuda ya pagada. Importar una configuración de
+  lint-staged en JS para saber qué corre: ejecuta código del proyecto.
+- **Consecuencia:** la rama lleva los mismos commits en otro orden. La frase de
+  `blame.ignoreRevsFile` (E-34) entra con la adopción, porque el commit del SHA
+  va antes de que `CLAUDE.md` se adopte. Con el lint en rojo en el paso 2 se
+  sigue el orden de E-25, y el pre-commit vuelve a formatear lo que tocan los
+  commits de deuda (ISSUES → I-6). Sólo se detecta Prettier: un `eslint --fix` con el plugin
+  de Prettier, o Biome, no cuentan. Ninguna sesión de `adopt` entera lo ha
+  seguido (ISSUES → I-4).

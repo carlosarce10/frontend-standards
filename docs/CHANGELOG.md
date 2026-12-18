@@ -2,6 +2,18 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-18 · 0.2.2 · Formatear antes de adoptar si el pre-commit ya formatea
+
+- `detect.mjs` dice si el pre-commit del proyecto ya formatea con Prettier
+  (`proyecto.preCommitFormatea`): lo lee del hook de husky o de lefthook, de
+  los scripts que llama y de la configuración de lint-staged. Cuando leyendo
+  texto no se sabe (un lint-staged en JS, lefthook sin configuración que se
+  encuentre) da `null` y avisa.
+- Con ese pre-commit, el lint en verde y formato pendiente, `adopt` hace el
+  orden de imports, el formateo y el commit de su SHA antes de la adopción,
+  mientras el pre-commit aún corre las reglas de antes. Así los commits de
+  deuda ya no llevan formato ajeno (E-35).
+
 ## 2026-12-18 · 0.2.1 · `git blame` en local
 
 - Tras el commit que crea `.git-blame-ignore-revs`, `adopt` propone

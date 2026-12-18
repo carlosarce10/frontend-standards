@@ -2,9 +2,10 @@
 // Lee un proyecto y dice qué toma del plugin: su stack (un paquete de
 // stacks/), los conjuntos de rules, la configuración de Stylelint, los scripts,
 // dependencias y permisos que le tocan, y lo que el proyecto ya tiene (linters,
-// gestor de hooks de git y los nombres reales de sus scripts). Un script o un
-// permiso de una herramienta sólo sale si el proyecto la tiene o la instala la
-// adopción. `adopt` sigue esta salida en vez de suponerla. No escribe nada.
+// gestor de hooks de git, si su pre-commit formatea y los nombres reales de sus
+// scripts). Un script o un permiso de una herramienta sólo sale si el proyecto
+// la tiene o la instala la adopción. `adopt` sigue esta salida en vez de
+// suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
@@ -89,15 +90,88 @@ function isCheck(kind, name, command) {
   return kind !== 'tipos' || !/(?<!-)\bbuild\b/.test(command);
 }
 
+// La configuración de lefthook, en cualquiera de sus formatos de texto.
+const LEFTHOOK = [
+  'lefthook.yml',
+  'lefthook.yaml',
+  '.lefthook.yml',
+  '.lefthook.yaml',
+  'lefthook.json',
+  '.lefthook.json',
+  'lefthook.toml',
+  '.lefthook.toml',
+];
+
 function gitHooks(proyecto, deps) {
   const has = (name) => fs.existsSync(path.join(proyecto, name));
-  if (
-    deps.has('lefthook') ||
-    ['lefthook.yml', 'lefthook.yaml', '.lefthook.yml'].some(has)
-  )
-    return 'lefthook';
+  if (deps.has('lefthook') || LEFTHOOK.some(has)) return 'lefthook';
   if (deps.has('husky') || has('.husky')) return 'husky';
   return null;
+}
+
+// `prettier --write` (o `-w`) en un mismo comando de una línea.
+const WRITES = /\bprettier\b[^&|;\n"'`]*\s(?:--write|-w)\b/;
+// Un script del proyecto que llama el hook: `npm run precommit`.
+const RUNS_SCRIPT =
+  /\b(?:npm run|pnpm(?: run)?|yarn(?: run)?|bun run)\s+([\w:.-]+)/g;
+const LINT_STAGED_TEXT = [
+  '.lintstagedrc',
+  '.lintstagedrc.json',
+  '.lintstagedrc.yaml',
+  '.lintstagedrc.yml',
+];
+const LINT_STAGED_JS =
+  /^(?:\.lintstagedrc\.[cm]?js|lint-staged\.config\.[cm]?[jt]s)$/;
+
+/**
+ * Si el pre-commit que ya tiene el proyecto formatea con Prettier (E-35):
+ * `true`, `false` o `null` cuando leyendo texto no se sabe (un `lint-staged` en
+ * JS que no lo escribe tal cual, o lefthook sin una configuración que se
+ * encuentre); con `null`, `porque` dice por qué. Los scripts que llama el hook
+ * se leen un nivel. Ni importa código del proyecto ni interpreta YAML.
+ */
+function preCommitFormats(proyecto, manifest, hooksDeGit) {
+  const read = (name) => {
+    const file = path.join(proyecto, name);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  };
+  let hook = null;
+  if (hooksDeGit === 'husky') {
+    // husky 4 lo guardaba en package.json.
+    hook =
+      read('.husky/pre-commit') ??
+      manifest.husky?.hooks?.['pre-commit'] ??
+      null;
+  } else if (hooksDeGit === 'lefthook') {
+    const found = LEFTHOOK.map(read).filter((text) => text !== null);
+    if (!found.length) {
+      return {
+        formatea: null,
+        porque: 'no encuentro la configuración de lefthook',
+      };
+    }
+    hook = found.join('\n');
+  }
+  if (hook === null) return { formatea: false };
+  const scripts = manifest.scripts ?? {};
+  const called = [...hook.matchAll(RUNS_SCRIPT)]
+    .map(([, name]) => scripts[name])
+    .filter(Boolean);
+  const text = [hook, ...called].join('\n');
+  if (WRITES.test(text)) return { formatea: true };
+  if (!/\blint-staged\b/.test(text)) return { formatea: false };
+  const configs = [
+    manifest['lint-staged'] && JSON.stringify(manifest['lint-staged']),
+    ...LINT_STAGED_TEXT.map(read),
+  ].filter(Boolean);
+  if (configs.some((config) => WRITES.test(config))) return { formatea: true };
+  const js = fs.readdirSync(proyecto).filter((f) => LINT_STAGED_JS.test(f));
+  if (js.some((f) => WRITES.test(read(f)))) return { formatea: true };
+  if (!js.length) return { formatea: false };
+  return {
+    formatea: null,
+    porque: `su lint-staged está en JS (${js.join(', ')})`,
+  };
 }
 
 export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
@@ -155,6 +229,12 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
   );
   const formatea = named((_, command) => TOOLS.formatea.test(command));
   const hooksDeGit = gitHooks(proyecto, deps);
+  const preCommit = preCommitFormats(proyecto, manifest, hooksDeGit);
+  if (preCommit.formatea === null) {
+    avisos.push(
+      `No sé si el pre-commit formatea: ${preCommit.porque}. Pregunta antes de decidir el orden de los commits (E-35).`,
+    );
+  }
 
   const paquete = stack && packageOf(stack, plugin, projectScripts, hooksDeGit);
   // Lo que la adopción instala cuenta como presente.
@@ -210,7 +290,13 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     },
     paquete,
     permisos,
-    proyecto: { lint, hooksDeGit, scripts, formatea },
+    proyecto: {
+      lint,
+      hooksDeGit,
+      preCommitFormatea: preCommit.formatea,
+      scripts,
+      formatea,
+    },
     avisos,
   };
 }

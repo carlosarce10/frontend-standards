@@ -12,7 +12,9 @@ condiciones está en `PRODUCT.md`; cómo se ve, en `DESIGN.md`.}} **Nombres:**
 
 {{stack: Comandos}}
 
-Formatea sólo lo que tocaste: `npx prettier --write <archivo>…`.
+Formatea sólo lo que tocaste, `npx prettier --write <archivo>…`, y sólo si el
+archivo ya estaba formateado antes de tu cambio: el formato de lo demás va en
+un commit aparte.
 
 ### Antes de dar por terminado un cambio
 

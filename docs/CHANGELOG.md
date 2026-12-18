@@ -130,6 +130,12 @@ Una entrada por versión del plugin, la más reciente arriba.
   - `adopt` conserva la sección Git y «Antes de dar por terminado un cambio»
     del `CLAUDE.md`, que lee `ship`, y añade también
     `.claude/settings.local.json` al `.gitignore`.
+- El hook de formato deja como está un archivo que en `HEAD` no estaba
+  formateado (E-33): en un repo sin formatear, editar una línea ya no formatea
+  el archivo entero ni mete ese formato en el commit. Los archivos nuevos y los
+  que ya estaban formateados se formatean como antes, y un error de sintaxis
+  sigue llegando a Claude. Las plantillas de `CLAUDE.md` y `AGENTS.md` piden lo
+  mismo a quien formatea a mano.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

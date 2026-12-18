@@ -18,8 +18,8 @@
 // cruzan: su orden puede importar.
 //
 // Al adoptarlo entra en su propio commit, después de pagar la deuda y justo
-// antes del formateo (E-29): encendido antes, el hook de formato y el
-// pre-commit reordenan cada archivo que toca un commit de deuda. Desde ahí, el
+// antes del formateo (E-29): encendido antes, un pre-commit que ya formatea
+// reordena cada archivo que toca un commit de deuda. Desde ahí, el
 // primer `prettier --check` falla en cada archivo desordenado o con otro
 // formato, y el commit siguiente sólo formatea (E-25).
 

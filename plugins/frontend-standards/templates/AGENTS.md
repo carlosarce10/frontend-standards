@@ -28,7 +28,8 @@ Con `core.autocrlf=true`, en git los archivos están en LF y en disco en CRLF, y
 confirma.
 
 - Nunca corras `npm run format` ni `prettier --write .`. Formatea sólo lo que
-  tocaste: `npx prettier --write <archivo>…`.
+  tocaste, `npx prettier --write <archivo>…`, y sólo si el archivo ya estaba
+  formateado antes de tu cambio.
 - Si `npm run verify` falla en local sólo por el fin de línea, corre sus piezas
   por separado y `npx prettier --check <tus archivos>`.
 

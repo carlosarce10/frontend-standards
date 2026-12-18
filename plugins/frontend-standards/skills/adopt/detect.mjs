@@ -227,8 +227,8 @@ const FORMATEO = ['@ianvs/prettier-plugin-sort-imports'];
  * antes, sin su configuración, knip las da por sin uso. Con lefthook, ni husky
  * ni lint-staged: el proyecto ya tiene su gestor de hooks de git. El orden de
  * imports también va aparte, en el commit que lo enciende justo antes del
- * formateo (E-29): encendido antes, el hook de formato y el pre-commit
- * reordenarían cada archivo que toca un commit de deuda.
+ * formateo (E-29): encendido antes, un pre-commit que ya formatea reordenaría
+ * cada archivo que toca un commit de deuda.
  */
 function packageOf(stack, plugin, projectScripts, hooksDeGit) {
   const rel = (file) => path.relative(plugin, path.join(stack.dir, file));

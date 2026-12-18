@@ -1,5 +1,7 @@
 // Los hooks con binarios falsos de Prettier, ESLint, oxlint, Stylelint y
-// typecheck, para probar su lógica sin instalar nada.
+// typecheck, para probar su lógica sin instalar nada. Al final, el hook de
+// formato con el Prettier de verdad: lo que decide si un archivo estaba
+// formateado en HEAD es su salida, y eso un binario falso no lo prueba.
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,13 +33,86 @@ function fakeBin(pkg, body, binName = pkg) {
   );
 }
 
+// Git sin la configuración de la máquina, sin las variables de un hook de git
+// que esté corriendo las pruebas y con una identidad propia para los commits.
+const GIT_ENV = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  ),
+  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 'Prueba',
+  GIT_AUTHOR_EMAIL: 'prueba@example.invalid',
+  GIT_COMMITTER_NAME: 'Prueba',
+  GIT_COMMITTER_EMAIL: 'prueba@example.invalid',
+};
+
+function git(cwd, ...args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: GIT_ENV });
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+}
+
+// Deja esas rutas en HEAD. La primera vez crea el repo en `cwd`.
+function commit(cwd, ...rels) {
+  if (!fs.existsSync(path.join(cwd, '.git'))) {
+    git(cwd, 'init', '-q', '-b', 'main');
+  }
+  git(cwd, 'add', '--', ...rels);
+  git(cwd, 'commit', '-q', '-m', 'prueba');
+}
+
 function hook(name, input, env = {}) {
   return spawnSync(process.execPath, [path.join(HOOKS, name)], {
     input: JSON.stringify(input),
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_PLUGIN_DATA: data, ...env },
+    env: { ...GIT_ENV, CLAUDE_PLUGIN_DATA: data, ...env },
   });
 }
+
+// El Prettier falso: formatear es añadir `// formateado` al final, una sola
+// vez. Como el de verdad, por stdin devuelve el texto formateado, con `--check`
+// no escribe y sale con 1 si falta formatear, y ante un error de sintaxis sale
+// con 2.
+const FAKE_PRETTIER = `
+const fmt = (t) =>
+  t.includes('// formateado') ? t : t.trimEnd() + '\\n// formateado\\n';
+const parse = (t, name) => {
+  if (!t.includes('SYNTAX')) return;
+  console.error('SyntaxError en ' + name);
+  process.exit(2);
+};
+if (process.argv.includes('--stdin-filepath')) {
+  const t = fs.readFileSync(0, 'utf8');
+  parse(t, '(stdin)');
+  process.stdout.write(fmt(t));
+} else {
+  for (const f of files) {
+    const t = fs.readFileSync(f, 'utf8');
+    parse(t, f);
+    if (!process.argv.includes('--check')) fs.writeFileSync(f, fmt(t));
+    else if (fmt(t) !== t) process.exitCode = 1;
+  }
+}`;
+const FORMATTED = (text) => `${text}\n// formateado\n`;
+
+// Cambia el Prettier falso del proyecto por el instalado en este repo.
+const REAL_PRETTIER = path.join(ROOT, 'node_modules', 'prettier');
+const needsPrettier = {
+  skip:
+    !fs.existsSync(path.join(REAL_PRETTIER, 'package.json')) &&
+    'sin node_modules: corre npm install',
+};
+function realPrettier() {
+  const link = path.join(project, 'node_modules', 'prettier');
+  fs.rmSync(link, { recursive: true });
+  fs.symlinkSync(REAL_PRETTIER, link, 'junction');
+}
+
+const formatHook = (file) =>
+  hook('format.mjs', {
+    session_id: `s${session}`,
+    tool_input: { file_path: file },
+  });
 
 // Anota los archivos en la lista de la sesión, como al editarlos.
 function edit(id, ...rels) {
@@ -97,10 +172,7 @@ beforeEach(() => {
     'typecheck.mjs',
     "import fs from 'node:fs';\nif (fs.readFileSync('src/a.ts', 'utf8').includes('TYPEERR')) { console.error('TS2322 en src/a.ts'); process.exit(1); }\n",
   );
-  fakeBin(
-    'prettier',
-    "for (const f of files) { const t = fs.readFileSync(f, 'utf8'); if (t.includes('SYNTAX')) { console.error('SyntaxError en ' + f); process.exit(2); } fs.writeFileSync(f, t.trimEnd() + '\\n// formateado\\n'); }",
-  );
+  fakeBin('prettier', FAKE_PRETTIER);
   fakeBin(
     'eslint',
     "const bad = files.filter((f) => fs.readFileSync(f, 'utf8').includes('BADJS')); if (bad.length) { console.log(bad.map((f) => f + ': regla rota').join('\\n')); process.exit(1); }",
@@ -382,6 +454,126 @@ test('verify: un solo plazo para todo; lo que no cabe no bloquea y se avisa', ()
   assert.match(systemMessage, /Sin tiempo para: ESLint[\s\S]*Stylelint/);
   assert.ok(!fs.existsSync(listFile(id)));
 });
+
+test('format: un archivo que no estaba formateado en HEAD se queda como está', () => {
+  write('src/a.ts', 'const a = 1;');
+  commit(project, 'src/a.ts');
+  const file = write('src/a.ts', 'const a = 2;');
+  const r = formatHook(file);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'const a = 2;', 'sin formatear');
+  assert.equal(
+    fs.readFileSync(listFile(`s${session}`), 'utf8'),
+    `${project}\tsrc${path.sep}a.ts\n`,
+    'anotado para el Stop',
+  );
+
+  // Con el formateo ya en HEAD, lo que se edita vuelve a formatearse.
+  write('src/a.ts', FORMATTED('const a = 2;'));
+  commit(project, 'src/a.ts');
+  write('src/a.ts', 'const a = 3;');
+  assert.equal(formatHook(file).status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), FORMATTED('const a = 3;'));
+});
+
+test('format: un archivo que ya estaba formateado en HEAD se formatea', () => {
+  write('src/a.ts', FORMATTED('const a = 1;'));
+  commit(project, 'src/a.ts');
+  const file = write('src/a.ts', 'const a = 2;');
+  assert.equal(formatHook(file).status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), FORMATTED('const a = 2;'));
+});
+
+test('format: un archivo nuevo en un repo se formatea', () => {
+  write('src/a.ts', 'const a = 1;');
+  commit(project, 'src/a.ts');
+  const file = write('src/b.ts', 'const b = 1;');
+  assert.equal(formatHook(file).status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), FORMATTED('const b = 1;'));
+});
+
+test('format: el proyecto puede ser una carpeta dentro del repo', () => {
+  write('src/a.ts', 'const a = 1;');
+  commit(path.dirname(project), 'project/src/a.ts');
+  const file = write('src/a.ts', 'const a = 2;');
+  assert.equal(formatHook(file).status, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'const a = 2;');
+});
+
+test('format: el error de sintaxis llega también en un archivo que no formatea', () => {
+  write('src/a.ts', 'const a = 1;');
+  commit(project, 'src/a.ts');
+  const file = write('src/a.ts', 'SYNTAX');
+  const r = formatHook(file);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /Prettier no pudo leer src\/a\.ts[\s\S]*SyntaxError/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'SYNTAX');
+});
+
+test(
+  'format, con Prettier: lo que no estaba formateado en HEAD no cambia',
+  needsPrettier,
+  () => {
+    realPrettier();
+    write('.prettierignore', 'src/ignorado.ts\n');
+    const head = {
+      'src/viejo.ts': 'const a   =   1\n',
+      'src/limpio.ts': 'const a = 1;\n',
+      'src/ignorado.ts': 'const a   =   1\n',
+      'src/roto.ts': 'const = ;\n',
+      'notas.xyz': 'lo   que sea\n',
+    };
+    for (const [rel, text] of Object.entries(head)) write(rel, text);
+    commit(project, '.prettierignore', ...Object.keys(head));
+
+    // Lo que la sesión deja en cada archivo, y cómo queda tras el hook.
+    const edited = 'const b   =   2\n';
+    const cases = {
+      'src/viejo.ts': edited, // sin formatear en HEAD: se queda
+      'src/limpio.ts': 'const b = 2;\n', // formateado en HEAD: se formatea
+      'src/ignorado.ts': edited, // en .prettierignore: nunca
+      'src/roto.ts': 'const b = 2;\n', // HEAD no se pudo leer: se formatea
+      'src/nuevo.ts': 'const b = 2;\n', // no está en HEAD: se formatea
+      'notas.xyz': edited, // tipo que Prettier no conoce: nunca
+    };
+    for (const [rel, after] of Object.entries(cases)) {
+      const file = write(rel, edited);
+      const r = formatHook(file);
+      assert.equal(r.status, 0, `${rel}: ${r.stderr}`);
+      assert.equal(fs.readFileSync(file, 'utf8'), after, rel);
+    }
+  },
+);
+
+test(
+  'format, con Prettier: un error de sintaxis o de configuración llega a Claude',
+  needsPrettier,
+  () => {
+    realPrettier();
+    write('src/viejo.ts', 'const a   =   1\n');
+    write('src/limpio.ts', 'const a = 1;\n');
+    commit(project, 'src/viejo.ts', 'src/limpio.ts');
+
+    for (const rel of ['src/viejo.ts', 'src/limpio.ts']) {
+      const r = formatHook(write(rel, 'const = ;\n'));
+      assert.equal(r.status, 2, rel);
+      assert.match(r.stderr, /Prettier no pudo[\s\S]*SyntaxError/, rel);
+    }
+
+    // Una opción inválida hace salir a Prettier con 1, como un archivo sin
+    // formatear: el hook no la puede tomar por eso y callarse.
+    write('.prettierrc', '{ "printWidth": "ancho" }');
+    for (const rel of ['src/viejo.ts', 'src/limpio.ts']) {
+      const r = formatHook(write(rel, 'const b   =   2\n'));
+      assert.equal(r.status, 2, rel);
+      assert.match(
+        r.stderr,
+        /Prettier no pudo formatear[\s\S]*printWidth/,
+        rel,
+      );
+    }
+  },
+);
 
 test('el plazo del Stop cabe, con margen, en su timeout de hooks.json', () => {
   const { hooks } = JSON.parse(

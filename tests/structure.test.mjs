@@ -273,6 +273,17 @@ test('la plantilla de CLAUDE.md cabe en 200 líneas', () => {
   assert.ok(read(ROOT, 'CLAUDE.md').split('\n').length <= 200);
 });
 
+// El hook de formato no toca lo que no estaba formateado en HEAD (E-33): si la
+// plantilla mandara formatear a mano todo lo que se toca, lo desharía.
+test('las plantillas piden formatear a mano sólo lo que ya estaba formateado', () => {
+  for (const name of ['CLAUDE.md', 'AGENTS.md']) {
+    const text = oneLine(read(PLUGIN, 'templates', name));
+    const lines = text.match(/[^.]*prettier --write <archivo>[^.]*\./g) ?? [];
+    assert.equal(lines.length, 1, `${name}: una sola frase lo dice`);
+    assert.match(lines[0], /sólo si el archivo ya estaba formateado/, name);
+  }
+});
+
 // Las palabras viven en un archivo local que no se sube: así el repo no nombra
 // lo que no debe contener.
 const FORBIDDEN_FILE = path.join(ROOT, 'tests', 'forbidden-words.local.txt');

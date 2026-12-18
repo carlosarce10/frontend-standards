@@ -11,7 +11,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rules**      | 34 rules con `paths` en diez conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-forms` y `react-aria`                                                  |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                                                                                                     |
-| **Hooks**      | Prettier al archivo editado y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                                                                       |
+| **Hooks**      | Prettier al archivo editado, si es nuevo o ya estaba formateado, y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                                  |
 | **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)                                                                                                 |
 | **Presets**    | `stylelint.config.js` (y `stylelint.bemit.config.js` para contar `bemit` aparte), `prettier.imports.js` (orden de imports) y `knip.json` para todo stack; ESLint en Vue y oxlint en React (`stacks/`) |
 | **Plantillas** | `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `DESIGN.md`, la rule de piel, `settings.json`, registros de `docs/` y CI                                                                                      |
@@ -94,9 +94,12 @@ otro estándar con el mismo archivo, no hacen nada aunque el plugin esté
 instalado; `sync-rules` también se niega. Necesitan `node` 22 o
 posterior en el `PATH`, y usan el Prettier, el oxlint o el ESLint, el Stylelint
 y el script `typecheck` de cada proyecto; lo que un proyecto no tenga instalado
-o configurado, se salta. El hook de cierre tiene un solo plazo para todo: lo que
-no cabe no bloquea, se avisa y queda para el CI. Un proyecto con hooks propios
-que corren lo mismo, con las mismas opciones, apaga los del plugin con
+o configurado, se salta. El hook de formato deja como está un archivo que en
+`HEAD` no estaba formateado, para no meter ese formato en el commit de quien
+edita una línea (E-33); lo sabe con `git`, y sin él formatea siempre. El hook
+de cierre tiene un solo plazo para todo: lo que no cabe no bloquea, se avisa y
+queda para el CI. Un proyecto con hooks propios que corren lo mismo, con las
+mismas opciones, apaga los del plugin con
 `"comprobaciones"` en su `standard.json` (`formato`, `lint` o `typecheck` en
 `false`); si los suyos corren menos, los del plugin se quedan (E-28).
 

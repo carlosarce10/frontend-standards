@@ -1,5 +1,5 @@
 {
-  "description": "Sólo en repos cuyo .claude/standard.json dice \"estandar\": \"frontend-standards\": Prettier al archivo editado y, antes de terminar la respuesta, el linter del proyecto (oxlint o ESLint) y Stylelint sobre lo editado, y typecheck si el proyecto tiene ese script, todo dentro de un plazo",
+  "description": "Sólo en repos cuyo .claude/standard.json dice \"estandar\": \"frontend-standards\": Prettier al archivo editado, si es nuevo o ya estaba formateado en HEAD, y, antes de terminar la respuesta, el linter del proyecto (oxlint o ESLint) y Stylelint sobre lo editado, y typecheck si el proyecto tiene ese script, todo dentro de un plazo",
   "hooks": {
     "PostToolUse": [
       {

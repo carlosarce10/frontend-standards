@@ -578,3 +578,42 @@ install` instala para el usuario si no se le da `--scope`.
   deja pasar `calc(2px + 4px)`.
 - **Consecuencia:** basta con que el token aparezca dentro de la función:
   `calc(100px + var(--radius-sm))` también pasa.
+
+## E-33 · El hook de formato no toca lo que no estaba formateado en `HEAD`
+
+- **Fecha:** 2026-12-17
+- **Decisión:** `hooks/format.mjs` formatea el archivo editado sólo si su
+  versión de `HEAD` ya estaba formateada, o si el archivo es nuevo. Para
+  saberlo pasa esa versión por el Prettier del proyecto (`--stdin-filepath`): si
+  sale distinta, el archivo se queda como está y el hook sólo comprueba que se
+  pueda leer, para que un error de sintaxis siga llegando a Claude. Sin git,
+  sin commits o si Prettier falla, formatea como antes.
+- **Por qué:** en un repo sin formatear, el hook formateaba entero cada archivo
+  que la sesión editaba al pagar la deuda, y `git blame` daba ese formato a un
+  commit que no se puede ignorar. Medido con el clon del piloto React, que tenía
+  29 archivos sin formatear: repitiendo sus dos commits de deuda sobre el de la
+  adopción y pasando cada archivo por el hook, el formato entraba en 5 de 10
+  (71 líneas añadidas y 14 quitadas; a un cambio de una línea le sumaba 13),
+  igual con el orden de imports encendido que sin él: E-29 no lo cubría. Con
+  este hook, en 0 de 10, y un archivo que sí estaba formateado se vuelve a
+  formatear.
+- **Descartado:** apagar `comprobaciones.formato` hasta el commit de formato:
+  depende de que la skill lo vuelva a encender, queda apagado si la persona
+  rechaza el formateo, y E-28 reserva ese interruptor para un hook propio que
+  corre lo mismo. Preguntar con `--check`: Prettier 3.10 sale con 1 también
+  cuando una opción de la configuración es inválida, y el hook se callaría un
+  fallo que hoy llega a Claude. Formatear antes de la deuda: un pre-commit que
+  ya existía revisa con las reglas nuevas cada archivo que el formateo toca
+  (E-25).
+- **Consecuencia:** sin commit de formato, lo que no estaba formateado no se
+  formatea nunca al editarlo. Un archivo movido cuenta como nuevo y se formatea
+  entero. Cada edición cuesta un `git show` y una corrida más de Prettier: el
+  hook entero tardó 0,3 s en el clon. Corrige la última consecuencia de E-29:
+  un commit de deuda ya no cambia el formato de lo que toca por el hook, y con
+  el orden de imports encendido el hook no reordena un archivo que en `HEAD`
+  estaba desordenado; las dos claves siguen en su commit por el pre-commit del
+  proyecto y por knip. Formatear a mano lo que se toca mete el mismo formato:
+  `adopt` lo dice para los commits de deuda, y las plantillas de `CLAUDE.md` y
+  `AGENTS.md` piden formatear sólo lo que ya estaba formateado. Un pre-commit
+  con `prettier --write` sigue formateando lo que toca (ISSUES → I-1), y un
+  hook propio que formatea al editar (E-28) no pasa por esta comprobación.

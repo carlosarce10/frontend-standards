@@ -131,15 +131,16 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    - El orden de imports (`plugins` e `importOrder` de
      `${CLAUDE_PLUGIN_ROOT}/presets/prettier.imports.js`, y las dependencias
      de `paquete.formateo`) entra en su propio commit, justo antes del
-     formateo (E-29). Encendido antes, el hook de formato y el pre-commit
-     reordenan cada archivo que toca un commit de deuda. Para la línea base,
+     formateo (E-29). Encendido antes, un pre-commit que ya formatea reordena
+     cada archivo que toca un commit de deuda. Para la línea base,
      instala esas dependencias con `npm install --no-save` (con confirmación,
      como toda instalación), une las dos claves, corre `npx prettier --check .`
      y vuelve a quitarlas: marca cada archivo con otro formato o con los
      imports desordenados.
    - El formateo va en su propio commit, después de pagar la deuda (ver
      «Commits»): `npx prettier --write` con la lista que da `--check`, y sólo
-     con confirmación.
+     con confirmación. Hasta ese commit, el hook de formato deja como está
+     cada archivo que en `HEAD` no estaba formateado (E-33).
    - Código muerto: knip da por archivos sin uso los hooks propios de
      `.claude/hooks/`. Si el proyecto los tiene y no tiene configuración de
      knip (`proyecto.lint.knip`), copia `${CLAUDE_PLUGIN_ROOT}/presets/knip.json`;
@@ -217,13 +218,14 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
    lleva los números del paso 10, también los de lo que se paga en la rama.
 2. **La deuda:** un commit por cada script que el paso 10 dejó en rojo, hasta
    dejarlo en verde. Cada uno baja su contador en `TECH-DEBT.md` y borra sus
-   puntos abiertos.
+   puntos abiertos. No formatees a mano los archivos que tocan: su formato
+   llega con el commit 5, que es el que `git blame` ignora (E-33).
 3. **Las citas**, si el paso 7 movió un registro que cita el código fuente:
    sólo esas líneas. Va después de la deuda porque un pre-commit que ya
    existía revisa con las reglas nuevas cada archivo que toca.
 4. **El orden de imports:** `plugins` e `importOrder` en la configuración de
    Prettier y las dependencias de `paquete.formateo`, que se instalan en este
-   commit (E-29). Antes, el hook de formato y el pre-commit reordenarían cada
+   commit (E-29). Antes, un pre-commit que ya formatea reordenaría cada
    archivo que toca un commit de deuda, y `git blame` daría ese reordenado a
    un commit que no se puede ignorar.
 5. **El formateo**, si el paso 8 lo propuso: sólo formato, y su contador a

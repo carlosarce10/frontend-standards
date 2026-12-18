@@ -189,14 +189,31 @@ export function hasScript(root, name) {
   }
 }
 
-/** Corre un script de Node en la raíz del proyecto. */
-export function runNode(script, args, cwd, timeoutMs) {
+const MAX_BUFFER = 32 * 1024 * 1024;
+
+/** Corre un script de Node en la raíz del proyecto; `input` va a su stdin. */
+export function runNode(script, args, cwd, timeoutMs, input) {
   return spawnSync(process.execPath, [script, ...args], {
     cwd,
     encoding: 'utf8',
     timeout: timeoutMs,
-    maxBuffer: 32 * 1024 * 1024,
+    maxBuffer: MAX_BUFFER,
+    input,
   });
+}
+
+/**
+ * El archivo como está en `HEAD`, o null si no se puede leer: sin git, sin
+ * commits o con el archivo nuevo. La raíz del proyecto puede ser una carpeta
+ * dentro del repo: `./` hace la ruta relativa a ella.
+ */
+export function headVersion(root, rel, timeoutMs) {
+  const result = spawnSync(
+    'git',
+    ['show', `HEAD:./${rel.split(path.sep).join('/')}`],
+    { cwd: root, encoding: 'utf8', timeout: timeoutMs, maxBuffer: MAX_BUFFER },
+  );
+  return result.status === 0 ? result.stdout : null;
 }
 
 export function outputOf(result) {

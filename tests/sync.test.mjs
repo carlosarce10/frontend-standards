@@ -81,7 +81,12 @@ test('copia planas las rules de los conjuntos declarados y sube la versión', ()
   assert.equal(conjuntoDe(fs.readFileSync(rule('buttons.md'), 'utf8')), 'ux');
   assert.ok(!fs.existsSync(rule('components.md')), 'vue no se pidió');
   assert.match(fs.readFileSync(rule('skin.md'), 'utf8'), /project/);
-  assert.equal(standard().version, '0.1.0');
+  // El proyecto partía de la 0.0.0 y queda en la de la base.
+  const baseVersion = JSON.parse(
+    fs.readFileSync(path.join(base, 'standard.json'), 'utf8'),
+  ).version;
+  assert.notEqual(baseVersion, '0.0.0');
+  assert.equal(standard().version, baseVersion);
 
   const again = plan({ proyecto, base });
   assert.equal(again.nuevas.length + again.actualizadas.length, 0);

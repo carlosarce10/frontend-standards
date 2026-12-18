@@ -71,22 +71,22 @@ lo instala para el usuario, y los hooks correrían en todos los repos de la
 máquina. `project` lo deja en el `.claude/settings.json` del repo, para quien lo
 clone; `local`, sólo para ti.
 
-Desde este repo en disco (los cambios se ven sin reinstalar):
+Desde GitHub:
 
 ```bash
-claude plugin marketplace add "/Volumes/Kingston 1TB/Proyectos/frontend-standards"
-claude plugin install frontend-standards@frontend-standards --scope local
-```
-
-Cuando esté en GitHub:
-
-```bash
-claude plugin marketplace add <usuario>/frontend-standards
+claude plugin marketplace add carlosarce10/frontend-standards
 claude plugin install frontend-standards@frontend-standards --scope project
 ```
 
-Con la instalación desde GitHub, un proyecto sólo recibe cambios cuando sube el
-`version` de `plugin.json`.
+Así, un proyecto sólo recibe cambios cuando sube el `version` de `plugin.json`.
+
+Desde un clon en disco, para trabajar en el plugin (los cambios se ven sin
+reinstalar):
+
+```bash
+claude plugin marketplace add /ruta/al/clon/frontend-standards
+claude plugin install frontend-standards@frontend-standards --scope local
+```
 
 Los hooks sólo actúan en repos cuyo `.claude/standard.json` dice
 `"estandar": "frontend-standards"`. En cualquier otro, incluido uno que siga

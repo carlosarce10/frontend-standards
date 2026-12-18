@@ -1,6 +1,6 @@
 {
   "estandar": "frontend-standards",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "conjuntos": {
     "common": "Documentación, registros, pruebas, imports y limpieza del código. Va en todo proyecto.",
     "ux": "Acciones, tarjetas, páginas, estados, color, tipografía, movimiento, formularios, gráficas, voz, accesibilidad y componentes de la casa. Va en todo proyecto con interfaz.",

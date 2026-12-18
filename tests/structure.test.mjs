@@ -171,11 +171,61 @@ test('lo que adopt marca como git-ignored lo añade al .gitignore', () => {
   }
 });
 
-test('la versión es la misma en plugin.json y en standard.json', () => {
-  assert.equal(
-    json(PLUGIN, '.claude-plugin', 'plugin.json').version,
-    json(BASE, 'standard.json').version,
+test('la versión es la misma en todos los manifiestos y tiene su entrada en el changelog', () => {
+  const { version } = json(PLUGIN, '.claude-plugin', 'plugin.json');
+  assert.equal(json(BASE, 'standard.json').version, version, 'standard.json');
+  assert.equal(json(ROOT, 'package.json').version, version, 'package.json');
+  const lock = json(ROOT, 'package-lock.json');
+  assert.equal(lock.version, version, 'package-lock.json');
+  assert.equal(lock.packages[''].version, version, 'package-lock.json, raíz');
+  // Una versión que llega a los proyectos lleva su entrada con fecha.
+  const entry = new RegExp(
+    `^## \\d{4}-\\d{2}-\\d{2} · ${version.replaceAll('.', '\\.')} · \\S`,
+    'm',
   );
+  assert.match(read(ROOT, 'docs', 'CHANGELOG.md'), entry, 'sin su entrada');
+});
+
+// Los conjuntos y el número de rules se repiten en el README y en la
+// descripción del plugin. Salen de rules/base: si cambian allí, cambian aquí.
+const NUMBER_WORDS =
+  'cero una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince'.split(
+    ' ',
+  );
+
+test('el README y plugin.json nombran los conjuntos de standard.json, ni más ni menos', () => {
+  const sets = conjuntos().sort();
+  const rules = sets.flatMap((set) =>
+    fs.readdirSync(path.join(BASE, set)).filter((f) => f.endsWith('.md')),
+  );
+
+  const row = read(ROOT, 'README.md')
+    .split('\n')
+    .find((line) => line.startsWith('| **Rules**'));
+  const [, count, word, list] =
+    row?.match(/\| (\d+) rules .* en (\S+) conjuntos: ([^|]*)\|/) ?? [];
+  assert.ok(list, 'la fila Rules del README no se pudo leer');
+  assert.equal(Number(count), rules.length, 'rules que cuenta el README');
+  assert.equal(word, NUMBER_WORDS[sets.length], 'conjuntos que cuenta');
+  assert.deepEqual(
+    [...list.matchAll(/`([^`]+)`/g)].map((m) => m[1]).sort(),
+    sets,
+    'conjuntos que nombra el README',
+  );
+
+  const { description } = json(PLUGIN, '.claude-plugin', 'plugin.json');
+  const [, named] = description.match(/por conjunto: ([^)]*)\)/) ?? [];
+  assert.ok(named, 'la descripción de plugin.json no lista los conjuntos');
+  assert.deepEqual(named.split(', ').sort(), sets, 'conjuntos de plugin.json');
+});
+
+// Una ruta de mi disco no le sirve a nadie más, y dice cómo está montado.
+test('ningún archivo lleva una ruta absoluta de una máquina', () => {
+  const machinePath = /(?:\/(?:Users|Volumes|home)\/|[A-Z]:\\Users\\)[\w.-]/;
+  const files = walk(ROOT).filter((f) => !f.endsWith('package-lock.json'));
+  for (const file of files) {
+    assert.doesNotMatch(read(file), machinePath, path.relative(ROOT, file));
+  }
 });
 
 test('las rules del núcleo no nombran nada de un stack', () => {

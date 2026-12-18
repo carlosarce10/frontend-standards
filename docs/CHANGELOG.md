@@ -2,7 +2,7 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
-## Sin publicar · 0.2.0
+## 2026-12-17 · 0.2.0 · Núcleo y stacks, BEMIT y React
 
 - El plugin pasa a llamarse `frontend-standards` (E-14): skills
   `/frontend-standards:<skill>`, cabecera de rules `viene de frontend-standards`
@@ -137,6 +137,12 @@ Una entrada por versión del plugin, la más reciente arriba.
   sigue llegando a Claude. Las plantillas de `CLAUDE.md` y `AGENTS.md` piden lo
   mismo a quien formatea a mano.
 - Lo encontrado y no arreglado en el plugin se anota en `docs/ISSUES.md`.
+- Para publicarlo: licencia MIT (`LICENSE` y `license` en `plugin.json`), el
+  README instala desde GitHub y el repo tiene su CI (`npm ci` y `npm test` con
+  Node 22 y 24). Las pruebas comparan los conjuntos y el número de rules que
+  nombran el README y `plugin.json` con los de `rules/base`, la versión de los
+  cuatro manifiestos con su entrada aquí, y que ningún archivo lleve una ruta
+  absoluta de una máquina.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

@@ -1,7 +1,7 @@
 {
   "name": "frontend-standards",
   "displayName": "Frontend Standards",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Estándares de frontend para proyectos personales: el estándar .claude/ (CLAUDE.md, AGENTS.md, settings, standard.json y rules con paths por conjunto: common, ux, bemit, typescript, playwright, vue, vuetify, react, react-forms, react-aria), skills para adoptarlo, definir el contexto y la piel, diseñar tarjetas, revisar pantallas y cerrar cambios, y hooks de formato y lint.",
   "author": {
     "name": "Carlos Arce"

@@ -136,6 +136,7 @@ Una entrada por versión del plugin, la más reciente arriba.
   que ya estaban formateados se formatean como antes, y un error de sintaxis
   sigue llegando a Claude. Las plantillas de `CLAUDE.md` y `AGENTS.md` piden lo
   mismo a quien formatea a mano.
+- Lo encontrado y no arreglado en el plugin se anota en `docs/ISSUES.md`.
 
 ## 2026-12-10 · 0.1.0 · Primera versión
 

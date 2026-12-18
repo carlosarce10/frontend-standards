@@ -18,7 +18,7 @@ plugins/frontend-standards/
 ├── presets/                      # Stylelint, orden de imports y knip, comunes a todos los stacks
 └── templates/                    # lo que adopt copia a un proyecto, sin nada de un stack
 tests/                            # node:test; fixtures/ para los presets
-docs/                             # DECISIONS.md y CHANGELOG.md
+docs/                             # DECISIONS.md, ISSUES.md y CHANGELOG.md
 ```
 
 ## Comandos
@@ -49,6 +49,8 @@ docs/                             # DECISIONS.md y CHANGELOG.md
   `docs/CHANGELOG.md`.
 - **Decisiones:** una decisión de diseño del plugin va a `docs/DECISIONS.md`
   como `E-<n>`, con su porqué y lo descartado.
+- **Pendientes:** lo que encuentres y no arregles en el cambio en curso va a
+  `docs/ISSUES.md` como `I-<n>`, en ese mismo cambio.
 - **Un preset que cambia** lleva su caso en `tests/fixtures/preset-app/` (el
   de oxlint, en `preset-react-app/`) y su aserción en `tests/presets.test.mjs`
   (`presets-react.test.mjs`).

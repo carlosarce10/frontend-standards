@@ -66,7 +66,10 @@ tree, enumera lo que cambió y pregunta (`.claude/settings.json` lo pide para
   commits separados por tema. El pre-commit ({{husky y lint-staged, o
   lefthook: el que use el proyecto}}) formatea y lintea lo que entra; si falla,
   se arregla la causa. Un commit que sólo reformatea va solo, y su SHA entra en
-  `.git-blame-ignore-revs` en el commit siguiente.
+  `.git-blame-ignore-revs` en el commit siguiente. GitHub lee ese archivo
+  solo; para que `git blame` lo lea en tu clon, una vez y sólo si el archivo
+  existe (sin él, `git blame` falla):
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - **Integrar sin sorpresas:** `git merge --no-ff --no-commit <rama>` sobre `main`
   al día, con su entrada en `docs/CHANGELOG.md`; se verifica y se cierra con
   `merge: <qué>`. El paso a paso está en la skill `/frontend-standards:ship`.

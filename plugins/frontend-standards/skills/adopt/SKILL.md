@@ -232,7 +232,12 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
    cero. Su SHA entra en `.git-blame-ignore-revs` en un commit aparte, justo
    después: un commit no puede llevar su propio SHA. Va después de la deuda
    porque un pre-commit que ya existía revisa con las reglas nuevas cada
-   archivo que el formateo toca.
+   archivo que el formateo toca. GitHub lee ese archivo solo; `git blame` en
+   local, no (E-34). El commit del SHA, no el de formato, añade a la sección
+   Git del `CLAUDE.md` la frase de la plantilla sobre `blame.ignoreRevsFile`,
+   si no la tiene. Después propón, con confirmación, correr en el clon
+   `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Antes no: con la
+   opción puesta y sin el archivo, `git blame` falla.
 6. **El pre-commit nuevo**, si el proyecto no tenía, o lo que le falte al suyo
    de husky: `prepare`, `.husky/pre-commit`, el bloque de `lint-staged` y las
    dependencias de `paquete.preCommit`, que se instalan en este commit. Antes,

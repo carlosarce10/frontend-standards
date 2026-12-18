@@ -617,3 +617,28 @@ install` instala para el usuario si no se le da `--scope`.
   `AGENTS.md` piden formatear sólo lo que ya estaba formateado. Un pre-commit
   con `prettier --write` sigue formateando lo que toca (ISSUES → I-1), y un
   hook propio que formatea al editar (E-28) no pasa por esta comprobación.
+
+## E-34 · `git blame` en local lee `.git-blame-ignore-revs` sólo si se le pide
+
+- **Fecha:** 2026-12-18
+- **Decisión:** después del commit que crea `.git-blame-ignore-revs`, `adopt`
+  propone, con confirmación, poner en el clon
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`, y ese commit añade
+  a la sección Git del `CLAUDE.md` la frase de la plantilla que pide lo mismo a
+  cada clon, sólo si el archivo existe.
+- **Por qué:** GitHub lee el archivo solo, pero `git blame` en local sigue
+  dando el commit de formato hasta que alguien pone esa opción, que vive en
+  cada clon y no viaja con el repo. Con la opción puesta y sin el archivo,
+  `git blame` sale con 128 (`could not open object name list`, probado con git
+  2.54), así que no se propone antes de que exista. La ruta es relativa a la
+  raíz: desde una subcarpeta `git blame` también salta el commit (probado).
+- **Descartado:** ponerla en el script `prepare`, que corre en cada
+  `npm install`, también en CI y fuera de un repo git, y cambia la
+  configuración de git de quien instala sin que lo pida; ponerla con
+  `--global`, que hace fallar `git blame` en cada repo sin el archivo; el
+  prefijo `:(optional)` en la ruta, que en git 2.54 evita ese fallo (probado)
+  pero del que no encontré en qué versión entró: un git que no lo entienda lo
+  lee como nombre de archivo y falla igual.
+- **Consecuencia:** quien clona el repo pone la opción a mano, una vez; si no
+  lo hace, `git blame` en local da el commit de formato, como antes. Un
+  `CLAUDE.md` que ya existía gana una frase en su sección Git.

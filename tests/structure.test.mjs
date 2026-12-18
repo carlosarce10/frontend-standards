@@ -334,6 +334,29 @@ test('las plantillas piden formatear a mano sólo lo que ya estaba formateado', 
   }
 });
 
+// E-34: la opción que hace leer `.git-blame-ignore-revs` a `git blame` en local
+// se pone con el archivo ya creado; puesta antes, `git blame` falla.
+test('adopt y la plantilla piden blame.ignoreRevsFile sólo con el archivo creado', () => {
+  const command = 'git config blame.ignoreRevsFile .git-blame-ignore-revs';
+  const template = oneLine(read(PLUGIN, 'templates', 'CLAUDE.md'));
+  const git = template.slice(
+    template.indexOf('## Git'),
+    template.indexOf('## Dónde vive'),
+  );
+  assert.ok(git.includes(command), 'la sección Git de la plantilla no lo dice');
+  assert.match(git, /sólo si el archivo existe/);
+  const adopt = oneLine(adoptSkill());
+  const format = adopt.slice(
+    adopt.indexOf('5. **El formateo**'),
+    adopt.indexOf('6. **El pre-commit nuevo**'),
+  );
+  const created = format.indexOf(
+    '`.git-blame-ignore-revs` en un commit aparte',
+  );
+  assert.ok(created >= 0, 'el commit de formateo no crea el archivo');
+  assert.ok(format.indexOf(command) > created, 'adopt no lo propone después');
+});
+
 // Las palabras viven en un archivo local que no se sube: así el repo no nombra
 // lo que no debe contener.
 const FORBIDDEN_FILE = path.join(ROOT, 'tests', 'forbidden-words.local.txt');

@@ -22,19 +22,9 @@ lleva a un proyecto los cita. El formato es el de
   archivo que entra en un commit.
 - **Qué se decidió:** nada todavía. Formatear antes de la deuda lo impide E-25.
 
-### 🟡 I-3 · `adopt` no dice cómo lee el git local `.git-blame-ignore-revs`
-
-- **Dónde:** `skills/adopt/SKILL.md` («Commits», el formateo) y la sección Git
-  de `templates/CLAUDE.md`.
-- **Qué pasa y cómo se reproduce:** GitHub lee ese archivo solo, pero
-  `git blame` en local sigue dando el commit de formato hasta que alguien
-  corre `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Ni la skill
-  ni la plantilla lo dicen.
-- **Qué se decidió:** nada todavía.
-
 ### 🟡 I-4 · `adopt` no se ha vuelto a correr entera desde E-29
 
-- **Dónde:** `skills/adopt/SKILL.md`; E-29 a E-33.
+- **Dónde:** `skills/adopt/SKILL.md`; E-29 a E-34.
 - **Qué pasa y cómo se reproduce:** el orden nuevo de commits, la comparación
   de reglas, el contador de `bemit` y el hook de E-33 tienen sus pruebas, y los
   commits se repitieron a mano en los clones de los pilotos. Ninguna sesión ha
@@ -48,3 +38,7 @@ lleva a un proyecto los cita. El formato es el de
   carpeta no es de confianza; con el clon de confianza, `npm run typecheck` y
   `npm run lint*` pasaron, `.env` y un comando fuera de las listas se negaron,
   2026-12-17
+- I-3 · `adopt` no decía cómo lee el git local `.git-blame-ignore-revs` —
+  E-34: tras el commit que crea el archivo, `adopt` propone
+  `git config blame.ignoreRevsFile` en el clon, y la sección Git de la
+  plantilla de `CLAUDE.md` lo pide a cada clon, 2026-12-18

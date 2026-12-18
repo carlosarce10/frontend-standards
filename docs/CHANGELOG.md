@@ -2,6 +2,14 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-18 · 0.2.1 · `git blame` en local
+
+- Tras el commit que crea `.git-blame-ignore-revs`, `adopt` propone
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` en el clon, y la
+  sección Git de la plantilla de `CLAUDE.md` lo pide a cada clon, sólo si el
+  archivo existe: sin él, `git blame` falla (E-34). Un `CLAUDE.md` que ya
+  existía gana esa frase en el mismo commit.
+
 ## 2026-12-17 · 0.2.0 · Núcleo y stacks, BEMIT y React
 
 - El plugin pasa a llamarse `frontend-standards` (E-14): skills

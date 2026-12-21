@@ -754,3 +754,57 @@ install` instala para el usuario si no se le da `--scope`.
   que puede en cualquier commit que lo toque. La cuenta de `TECH-DEBT.md` usa
   `sed` y `grep`, como la de las excepciones de lint. Ninguna sesión de `adopt`
   entera lo ha seguido (ISSUES → I-4).
+
+## E-37 · La estrategia de pruebas, en `docs/TESTING.md`, con una skill que la diagnostica
+
+- **Fecha:** 2026-12-21
+- **Decisión:** `templates/docs/TESTING.md` es el documento de estrategia de
+  pruebas de Carlos: contexto, un diagnóstico de 16 preguntas (🤖 de la IA, 👤
+  de una persona, 🤝 de las dos), decisiones que aprueba una persona, reglas de
+  cada prueba, métricas e instrucciones para agentes. `adopt` lo copia con los
+  demás registros (paso 7), sin llenarlo, y propone
+  `/frontend-standards:test-strategy` (paso 12). La skill sigue su Anexo A:
+  propone el contexto con lo que dice el repo, responde las 🤖 con evidencia,
+  convierte cada 👤 en preguntas concretas y no toca la sección 4 sin
+  aprobación. Lo que cambia con el stack (el linter, la herramienta de cada
+  capa) va entre `{{…}}`, como en `CLAUDE.md`.
+- **Por qué:** un procedimiento con pasos es una skill. El diagnóstico mide la
+  suite, la repite en orden aleatorio y muta código, y eso no cabe en lo que ya
+  cuesta una adopción; las 👤 necesitan a la persona, así que el documento no
+  se completa al adoptar. Se repite cuando un bug llega a producción o cambia
+  el stack. Cambios a su documento: el nombre, en inglés como los demás de
+  `docs/` (con la ruta del Anexo A); el linter de 4.2 como hueco (en React es
+  oxlint); una nota de que el modo watch es para personas, porque un agente
+  nunca usa un modo interactivo (`common/tests.md`); y una línea en blanco
+  tras cada grupo de la sección 5: sin ella, una lista que empieza en 5 no
+  corta el párrafo anterior y las reglas 5 a 14 se leían como texto corrido.
+- **Descartado:** correr el diagnóstico dentro de `adopt`, por el costo y
+  porque necesita a la persona. Un archivo de secciones por stack, como
+  `CLAUDE.stack.md`: lo que cambia es una palabra en 4.2 y los huecos bastan.
+  Llevar la sección 5 a las rules base, o cambiar las rules para que coincidan,
+  sin que Carlos decida los cinco puntos de I-7.
+- **Consecuencia:** un proyecto adoptado tiene `docs/TESTING.md` en el índice
+  de `docs/`. Lo que la sección 5 decía distinto de las rules base lo
+  resolvió E-38. La skill no se ha corrido en un proyecto.
+
+## E-38 · En pruebas manda `docs/TESTING.md`, y la red se simula con MSW
+
+- **Fecha:** 2026-12-21
+- **Decisión:** de Carlos, sobre I-7. Si `docs/TESTING.md` y una rule (de la
+  base o propia) dicen cosas distintas sobre pruebas, manda `TESTING.md`. Lo
+  dicen la rule `common/tests.md`, que se carga al tocar una prueba, la
+  plantilla de `CLAUDE.md` junto a la precedencia entre rules, y la cabecera de
+  `TESTING.md`. La rule `vue/unit-tests.md` deja de simular el cliente HTTP: la
+  red se simula en su límite con MSW y los módulos propios no se simulan, como
+  la regla 5 y la rule de React.
+- **Por qué:** `TESTING.md` es la estrategia de cada proyecto, con decisiones
+  que aprueba una persona; una rule base vale para todos. Con la precedencia,
+  el E2E (reglas 10 y 11), el pipeline (4.3) y las pruebas inestables (4.6) los
+  decide cada proyecto en su `TESTING.md`, sin reescribir `e2e.md`, el
+  `lint-staged` de los stacks ni `ci.yml`.
+- **Descartado:** reescribir las rules base, los stacks y el CI para que digan
+  lo mismo que la plantilla: la sección 4 se aprueba en cada proyecto, y
+  ponerla en la base la impondría sin esa aprobación.
+- **Consecuencia:** una prueba de Vue que hoy simula `http` con `vi.mock` pasa
+  a contradecir su rule; `/frontend-standards:test-strategy` la encuentra en
+  P7. `sync-rules` lleva el cambio a los proyectos.

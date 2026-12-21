@@ -93,5 +93,6 @@ trajo `sync-rules`, por tema: diseño, código, pruebas y `docs`}} · propias de
 proyecto (`project`): {{`skin` y las que tenga}}.
 
 **Si una rule propia contradice una de `frontend-standards`, manda la propia.**
+En pruebas, sobre las dos manda `docs/TESTING.md`.
 Cada diferencia tiene su entrada en `docs/DECISIONS.md`, que nombra las dos
 rules. Lo que valga también para otros proyectos se cambia en el plugin.

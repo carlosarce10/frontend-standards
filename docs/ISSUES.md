@@ -19,6 +19,9 @@ lleva a un proyecto los cita. El formato es el de
 
 ## Resueltos
 
+- I-7 · La sección 5 de `TESTING.md` y las rules base no decían lo mismo
+  (simulación, E2E, pipeline, inestables y cuál manda) — E-38: manda
+  `TESTING.md`, y `vue/unit-tests.md` simula la red con MSW, 2026-12-21
 - I-2 · Los `allow` que escribe `adopt` no se habían visto conceder nada — sin
   cambio en el plugin: Claude Code ignora los `allow` de un proyecto cuya
   carpeta no es de confianza; con el clon de confianza, `npm run typecheck` y

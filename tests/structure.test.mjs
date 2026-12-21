@@ -230,22 +230,27 @@ test('ningún archivo lleva una ruta absoluta de una máquina', () => {
   }
 });
 
-test('las rules del núcleo no nombran nada de un stack', () => {
-  const stackDir = path.join(PLUGIN, 'stacks');
-  const paquetes = fs
-    .readdirSync(stackDir)
-    .map((s) => json(stackDir, s, 'stack.json'));
-  const deStack = new Set(
-    paquetes.flatMap((p) => p.conjuntos.map((c) => c.conjunto)),
-  );
+const stackDir = path.join(PLUGIN, 'stacks');
+const paquetes = () =>
+  fs.readdirSync(stackDir).map((s) => json(stackDir, s, 'stack.json'));
+
+// El vocabulario de cada stack, como regex de palabra entera.
+function stackWords() {
   const escape = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const words = paquetes.flatMap((p) =>
+  return paquetes().flatMap((p) =>
     p.vocabulario.map((w) => ({
       stack: p.stack,
       word: w,
       re: new RegExp(`(?<![\\w-])${escape(w)}(?![\\w-])`),
     })),
   );
+}
+
+test('las rules del núcleo no nombran nada de un stack', () => {
+  const deStack = new Set(
+    paquetes().flatMap((p) => p.conjuntos.map((c) => c.conjunto)),
+  );
+  const words = stackWords();
   const found = [];
   for (const set of conjuntos().filter((c) => !deStack.has(c))) {
     for (const file of fs.readdirSync(path.join(BASE, set))) {
@@ -257,6 +262,78 @@ test('las rules del núcleo no nombran nada de un stack', () => {
     }
   }
   assert.deepEqual(found, []);
+});
+
+test('la plantilla de TESTING.md no nombra un stack fuera de sus huecos', () => {
+  // Lo de un stack va entre {{…}}: lo llena test-strategy con lo del repo.
+  const body = read(PLUGIN, 'templates', 'docs', 'TESTING.md').replace(
+    /\{\{[\s\S]*?\}\}/g,
+    '',
+  );
+  const found = stackWords()
+    .filter(({ re }) => re.test(body))
+    .map(({ word, stack }) => `«${word}» (${stack})`);
+  assert.deepEqual(found, []);
+});
+
+test('el índice de docs nombra cada registro de la plantilla', () => {
+  const dir = path.join(PLUGIN, 'templates', 'docs');
+  const index = read(dir, 'README.md');
+  for (const file of fs.readdirSync(dir).filter((f) => f !== 'README.md')) {
+    assert.ok(index.includes(`](${file})`), `docs/README.md sin ${file}`);
+  }
+});
+
+test('TESTING.md y las skills que lo llenan nombran la misma ruta', () => {
+  const ruta = 'docs/TESTING.md';
+  assert.match(
+    read(PLUGIN, 'templates', 'docs', 'TESTING.md'),
+    /Lee docs\/TESTING\.md completo/,
+  );
+  for (const skill of ['adopt', 'test-strategy']) {
+    const text = read(PLUGIN, 'skills', skill, 'SKILL.md');
+    assert.ok(text.includes(ruta), `${skill} no nombra ${ruta}`);
+    assert.ok(
+      text.includes('/frontend-standards:test-strategy') ||
+        skill === 'test-strategy',
+    );
+  }
+});
+
+test('en pruebas manda TESTING.md, y Vue simula la red con MSW (E-38)', () => {
+  const lugares = {
+    'common/tests.md': read(BASE, 'common', 'tests.md'),
+    'CLAUDE.md': read(PLUGIN, 'templates', 'CLAUDE.md'),
+    'TESTING.md': read(PLUGIN, 'templates', 'docs', 'TESTING.md'),
+  };
+  for (const [name, text] of Object.entries(lugares)) {
+    assert.match(
+      oneLine(text),
+      /manda (él|este archivo|`docs\/TESTING\.md`)/,
+      name,
+    );
+  }
+  const vue = oneLine(read(BASE, 'vue', 'unit-tests.md'));
+  assert.match(vue, /MSW/);
+  assert.doesNotMatch(vue, /cliente HTTP simulado/);
+});
+
+test('cada /frontend-standards:<skill> que se nombra existe', () => {
+  const skills = new Set(fs.readdirSync(path.join(PLUGIN, 'skills')));
+  const files = [
+    ...walk(PLUGIN).filter((f) => f.endsWith('.md')),
+    path.join(ROOT, 'README.md'),
+  ];
+  const missing = [];
+  for (const file of files) {
+    for (const [, name] of read(file).matchAll(
+      /\/frontend-standards:([a-z][a-z-]*[a-z])/g,
+    )) {
+      if (!skills.has(name))
+        missing.push(`${path.relative(ROOT, file)}: ${name}`);
+    }
+  }
+  assert.deepEqual(missing, []);
 });
 
 test('la marca del estándar es el nombre del plugin, en la base y en la plantilla', () => {

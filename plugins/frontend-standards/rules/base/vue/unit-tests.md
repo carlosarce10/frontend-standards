@@ -12,7 +12,9 @@ paths:
   `PRODUCT.md`. Así los errores de «hoy» en UTC fallan también en el CI.
 - Se prueba la composición real: el componente dentro del contenedor en que
   vive, no sólo el helper aislado.
-- Un servicio se prueba con el cliente HTTP simulado, nunca contra la red.
+- La red se simula en su límite, con MSW: un servicio se prueba con su
+  cliente HTTP real y las respuestas de MSW, nunca contra la red. Los módulos
+  propios no se simulan.
 - Las pruebas de una caché de consultas instalan el mismo plugin que la app.
 - jsdom no tiene `<canvas>` ni layout: las gráficas y las medidas se prueban en
   el E2E.

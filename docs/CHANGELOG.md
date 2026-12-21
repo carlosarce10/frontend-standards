@@ -2,6 +2,19 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-21 · 0.2.4 · La estrategia de pruebas
+
+- `docs/TESTING.md` llega con los registros: el contexto, un diagnóstico de 16
+  preguntas marcadas por quién las responde, las decisiones de capas, pipeline
+  y umbrales que aprueba una persona, y las reglas de cada prueba (E-37).
+- `/frontend-standards:test-strategy` lo llena: propone el contexto con lo que
+  dice el repo, responde con evidencia lo que le toca a la IA, convierte en
+  preguntas concretas lo que le toca a la persona y no toca las decisiones.
+  `adopt` la propone al final, sin correrla.
+- En pruebas manda `docs/TESTING.md` sobre cualquier rule: lo dicen
+  `common/tests.md`, la plantilla de `CLAUDE.md` y el propio archivo. La rule
+  de Vue simula la red con MSW, sin simular los módulos propios (E-38).
+
 ## 2026-12-18 · 0.2.3 · La lista de pendientes de formato
 
 - Lo que la adopción no formatea va a un bloque `# Sin formatear todavía` al

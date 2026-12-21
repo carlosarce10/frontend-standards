@@ -7,6 +7,9 @@ paths:
 
 # Pruebas
 
+- **Si `docs/TESTING.md` dice otra cosa que una rule, manda él**: es la
+  estrategia de pruebas del proyecto. Léelo antes de escribir, cambiar o
+  borrar pruebas.
 - Un bug arreglado lleva una prueba que lo reproduce y que falla sin el
   arreglo. Compruébalo de verdad: quita el arreglo, corre la prueba y vuelve a
   ponerlo.

@@ -10,7 +10,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 | Pieza          | Qué es                                                                                                                                                                                                |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rules**      | 34 rules con `paths` en diez conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-forms` y `react-aria`                                                  |
-| **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `card-levels`, `review-screen` y `ship`                                                                                                                     |
+| **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `test-strategy`, `card-levels`, `review-screen` y `ship`                                                                                                    |
 | **Hooks**      | Prettier al archivo editado, si es nuevo o ya estaba formateado, y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                                  |
 | **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)                                                                                                 |
 | **Presets**    | `stylelint.config.js` (y `stylelint.bemit.config.js` para contar `bemit` aparte), `prettier.imports.js` (orden de imports) y `knip.json` para todo stack; ESLint en Vue y oxlint en React (`stacks/`) |
@@ -24,7 +24,7 @@ proyecto/
 ├── CLAUDE.local.md           # opcional y personal (git-ignored)
 ├── AGENTS.md                 # para Codex y similares: remite a CLAUDE.md y a las rules
 ├── PRODUCT.md, DESIGN.md     # contexto de uso y piel
-├── docs/                     # README, DECISIONS, TECH-DEBT, ISSUES y CHANGELOG
+├── docs/                     # README, DECISIONS, TECH-DEBT, ISSUES, CHANGELOG y TESTING
 └── .claude/
     ├── settings.json         # permisos, atribución y el plugin
     ├── settings.local.json   # personal (git-ignored)
@@ -112,9 +112,12 @@ mismas opciones, apaga los del plugin con
    que salen de ahí.
 3. `/frontend-standards:skin`: colores por rol en los dos temas, tipografía, radios y
    contraste comprobado.
-4. En el día a día, las rules se cargan solas al tocar archivos, `card-levels` y
+4. `/frontend-standards:test-strategy`: el diagnóstico de `docs/TESTING.md`, con
+   evidencia, y las preguntas que sólo puede contestar una persona. Se repite
+   cuando un bug llega a producción o cambia el stack.
+5. En el día a día, las rules se cargan solas al tocar archivos, `card-levels` y
    `review-screen` se usan al diseñar y al revisar, y `ship` cierra cada cambio.
-5. Cuando el plugin cambie, `/frontend-standards:sync-rules` en cada proyecto.
+6. Cuando el plugin cambie, `/frontend-standards:sync-rules` en cada proyecto.
 
 ## Cómo está hecho
 

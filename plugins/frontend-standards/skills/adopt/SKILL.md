@@ -81,8 +81,10 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    - Añade `CLAUDE.local.md` y `.claude/settings.local.json` al `.gitignore`.
 6. **`AGENTS.md`** desde la plantilla, si no existe.
 7. **Registros.** Crea en `docs/` los que falten de la plantilla; los números
-   de `TECH-DEBT.md` los pone el paso 10, no antes. Si el proyecto ya lleva sus
-   decisiones o su deuda en otro sitio, propón moverlas; no las dupliques. Al
+   de `TECH-DEBT.md` los pone el paso 10, no antes. `TESTING.md` queda como
+   está en la plantilla: lo llena `/frontend-standards:test-strategy` (paso
+   12). Si el proyecto ya lleva sus decisiones o su deuda en otro sitio,
+   propón moverlas; no las dupliques. Al
    mover un archivo, busca con `git grep` quién lo cita: las citas en
    documentación y configuración se cambian en el commit de la adopción, y las
    del código fuente, en su propio commit (ver «Commits»).
@@ -214,7 +216,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
     `CLAUDE.md` y los `paths` de las rules; si no tiene, propón la plantilla
     entera, sin los dos pasos de Playwright si el proyecto no lo usa.
 12. **Lo que sigue.** Si faltan `PRODUCT.md` o `DESIGN.md`, propón
-    `/frontend-standards:product` y después `/frontend-standards:skin`. Si el
+    `/frontend-standards:product` y después `/frontend-standards:skin`. Propón
+    `/frontend-standards:test-strategy` para el primer diagnóstico de
+    `docs/TESTING.md`: no lo corras aquí, porque mide la suite y la repite. Si el
     proyecto ya tiene hooks propios de Claude que formatean, lintean o
     comprueban tipos, compara cada uno con el del plugin (E-28). En
     `comprobaciones` (`formato`, `lint`, `typecheck`) se apaga sólo lo que el

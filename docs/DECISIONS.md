@@ -698,3 +698,59 @@ install` instala para el usuario si no se le da `--scope`.
   commits de deuda (ISSUES → I-6). Sólo se detecta Prettier: un `eslint --fix` con el plugin
   de Prettier, o Biome, no cuentan. Ninguna sesión de `adopt` entera lo ha
   seguido (ISSUES → I-4).
+
+## E-36 · Lo que no se puede formatear todavía, en una lista de `.prettierignore`
+
+- **Fecha:** 2026-12-18
+- **Decisión:** lo que la rama de la adopción no formatea va a un bloque al
+  final de `.prettierignore` que empieza con `# Sin formatear todavía`, una
+  ruta por línea, en el commit de formato, y su número a `TECH-DEBT.md`. Van
+  ahí todos los archivos sin formato si la persona no quiere el formateo
+  (I-5), y los que el pre-commit no dejaría pasar (I-6): si al formatear ya hay
+  un pre-commit que lintea, `adopt` corre antes sobre la lista sus linters, sin
+  `--fix`, y aparta los que dan hallazgos. Si el pre-commit aun así rechaza el
+  commit, pasa a la lista los archivos que nombra y lo repite; si entra,
+  comprueba que no cambió nada (`git write-tree` antes, `git diff --quiet` con
+  `HEAD` después) y, si cambió algo, rehace el commit con esos archivos en la
+  lista. Un archivo sale de la lista con un commit sólo de formato.
+- **Por qué:** sin el formateo, `format:check` quedaba en rojo dentro de
+  `verify` y E-25 no dejaba integrar, y el pre-commit del plugin formateaba
+  entero cada archivo de cada commit (I-5). Con el lint en rojo, la salida de
+  E-35 tampoco servía (I-6). Medido en el clon del piloto Vue, con dos
+  hallazgos de prueba en archivos que el formateo toca:
+  - el pre-commit del proyecto rechazó el commit de formato antes de la
+    adopción, y también el del final, con la deuda pagada: la regla sigue en la
+    configuración nueva (E-30), así que ningún orden formatea ese archivo;
+  - sin ese archivo, el commit pasó, pero el `eslint --fix` del pre-commit
+    cambió un `let` por `const` dentro del commit de formato, que
+    `git blame` ignora;
+  - con los dos archivos en la lista, el commit (143 archivos) pasó, sólo llevó
+    formato y dejó `format:check` en verde; `prettier --write` no toca un
+    archivo de la lista aunque reciba su ruta absoluta, como se la pasa
+    `lint-staged`, y un commit posterior que tocó uno de ellos no lo formateó
+    entero (+2/−1);
+  - la recuperación, seguida al pie de la letra: con el archivo que `--fix`
+    arregla en la lista, el commit entró, `git diff --quiet` lo marcó, y
+    deshacerlo, pasarlo a la lista y repetir dejó un commit sólo de formato
+    encima del del orden de imports. Con un rechazo, `HEAD` no se mueve y
+    `git diff --quiet` también da 1: un `git reset --soft HEAD~1` ahí habría
+    deshecho el commit del orden de imports, por eso el rechazo va aparte.
+
+  El proyecto del piloto Vue ya apartaba así, en su `.prettierignore`, los
+  archivos de su backend que aún no pasaban por Prettier.
+
+- **Descartado:** un contador como el de `bemit` (E-31), sacando
+  `format:check` de `verify` y `prettier --write` del pre-commit hasta llegar a
+  cero: es otra excepción a E-25, justo la que E-25 descartó porque nada frena
+  la deuda, y un archivo ya formateado se podría desformatear sin que nada lo
+  viera. No dejar rechazar el formateo: con hallazgos de antes, el pre-commit
+  no deja formatear esos archivos en ningún orden. Seguir el orden de E-25 con
+  el lint en rojo, como decía E-35.
+- **Consecuencia:** corrige E-35: con el lint en rojo ya no se vuelve al orden
+  de E-25, sólo se apartan los archivos con hallazgos. `verify` queda en verde
+  al integrar y la lista sólo crece si alguien edita `.prettierignore`, a la
+  vista en el diff. Un archivo de la lista no lo formatea nadie, ni el hook ni
+  el pre-commit; el `--fix` de los linters del proyecto sí sigue arreglando lo
+  que puede en cualquier commit que lo toque. La cuenta de `TECH-DEBT.md` usa
+  `sed` y `grep`, como la de las excepciones de lint. Ninguna sesión de `adopt`
+  entera lo ha seguido (ISSUES → I-4).

@@ -2,6 +2,18 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-18 · 0.2.3 · La lista de pendientes de formato
+
+- Lo que la adopción no formatea va a un bloque `# Sin formatear todavía` al
+  final de `.prettierignore`, y su número a `TECH-DEBT.md`: los archivos de
+  quien no quiere el commit de formato y los que el pre-commit del proyecto no
+  dejaría pasar. `format:check` queda en verde y ni el pre-commit ni el hook
+  formatean esos archivos (E-36).
+- Antes del commit de formato, si ya hay un pre-commit que lintea, `adopt`
+  corre sus linters sin `--fix` sobre la lista y aparta los archivos con
+  hallazgos; después comprueba que el pre-commit no cambió nada. Con el lint en
+  rojo ya no se vuelve al orden de E-25.
+
 ## 2026-12-18 · 0.2.2 · Formatear antes de adoptar si el pre-commit ya formatea
 
 - `detect.mjs` dice si el pre-commit del proyecto ya formatea con Prettier

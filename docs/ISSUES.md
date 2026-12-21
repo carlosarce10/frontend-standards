@@ -9,36 +9,13 @@ lleva a un proyecto los cita. El formato es el de
 
 ### 🟡 I-4 · `adopt` no se ha vuelto a correr entera desde E-29
 
-- **Dónde:** `skills/adopt/SKILL.md`; E-29 a E-35.
+- **Dónde:** `skills/adopt/SKILL.md`; E-29 a E-36.
 - **Qué pasa y cómo se reproduce:** el orden nuevo de commits, la comparación
-  de reglas, el contador de `bemit`, el hook de E-33 y el formateo previo de
-  E-35 tienen sus pruebas, y los commits se repitieron a mano en los clones de
-  los pilotos. Ninguna sesión ha seguido la skill completa con esos cambios.
+  de reglas, el contador de `bemit`, el hook de E-33, el formateo previo de
+  E-35 y la lista de pendientes de E-36 tienen sus pruebas, y los commits se
+  repitieron a mano en los clones de los pilotos. Ninguna sesión ha seguido la
+  skill completa con esos cambios.
 - **Qué se decidió:** nada todavía. Pide una adopción entera en un clon.
-
-### 🟡 I-5 · `adopt` no dice qué pasa si la persona rechaza el commit de formato
-
-- **Dónde:** `skills/adopt/SKILL.md` (paso 10 y «Commits», el formateo); E-25 y
-  E-31.
-- **Qué pasa y cómo se reproduce:** `format:check` entra en `verify` desde el
-  paquete del stack. Si el proyecto no lo tenía o lo tenía en verde y la
-  persona rechaza el formateo (o el de después del orden de imports), queda en
-  rojo, y E-25 no deja integrar con un paso nuevo de `verify` en rojo. E-31 sólo
-  deja integrar sin pagar la deuda de `bemit`. Además, desde entonces el
-  pre-commit que propone el plugin (`lint-staged` de
-  `stacks/*/package-scripts.json`) formatea entero cada archivo que entra en un
-  commit (venía de I-1). Visto leyendo la skill; no se ha dado en un piloto.
-- **Qué se decidió:** nada todavía.
-
-### 🟡 I-6 · Con el lint en rojo, un pre-commit propio que formatea vuelve a meter formato en la deuda
-
-- **Dónde:** `skills/adopt/SKILL.md` («Commits», el orden de E-35); E-35.
-- **Qué pasa y cómo se reproduce:** E-35 adelanta el formateo sólo si lo que
-  corre el pre-commit del proyecto estaba en verde en el paso 2: en rojo, el
-  pre-commit rechazaría el commit de formato. Entonces `adopt` sigue el orden
-  de E-25, y cada commit de deuda formatea entero lo que toca, como en I-1.
-  Visto al escribir E-35; no se ha dado en un piloto.
-- **Qué se decidió:** nada todavía.
 
 ## Resueltos
 
@@ -57,3 +34,12 @@ lleva a un proyecto los cita. El formato es el de
   piloto React, con ese pre-commit simulado, los commits de deuda salieron sin
   formato ajeno. Lo del pre-commit del plugin tras rechazar el formateo pasa a
   I-5, y lo del lint en rojo, a I-6, 2026-12-18
+- I-5 · `adopt` no decía qué pasa si la persona rechaza el commit de formato —
+  E-36: los archivos sin formato van a la lista de pendientes de
+  `.prettierignore`; `format:check` queda en verde y el pre-commit no los
+  formatea, 2026-12-18
+- I-6 · Con el lint en rojo, un pre-commit propio que formatea volvía a meter
+  formato en la deuda — E-36: el orden de E-25 tampoco servía; `adopt` corre
+  los linters del pre-commit sin `--fix` sobre la lista, aparta en la lista de
+  pendientes los archivos con hallazgos y comprueba que el pre-commit no cambió
+  nada en el commit de formato, 2026-12-18

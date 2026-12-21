@@ -144,6 +144,21 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      `npx prettier --write` con la lista que da `--check`, y sólo con
      confirmación. Hasta ese commit, el hook de formato deja como está cada
      archivo que en `HEAD` no estaba formateado (E-33).
+   - **La lista de pendientes** (E-36): lo que la rama no formatea va a un
+     bloque al final de `.prettierignore`, con esta cabecera y una ruta por
+     línea:
+
+     ```gitignore
+     # Sin formatear todavía: cada archivo sale de aquí con un commit sólo de
+     # formato, cuyo SHA va a .git-blame-ignore-revs (ver docs/TECH-DEBT.md).
+     /src/ruta/al/archivo.ts
+     ```
+
+     Prettier no los toca, ni en `format:check`, ni en el pre-commit, ni en el
+     hook de formato, y su número va a `TECH-DEBT.md`. Van ahí todos los de
+     `--check` si la persona no quiere el formateo, y los que el pre-commit no
+     dejaría pasar (ver «Commits», el 5).
+
    - Código muerto: knip da por archivos sin uso los hooks propios de
      `.claude/hooks/`. Si el proyecto los tiene y no tiene configuración de
      knip (`proyecto.lint.knip`), copia `${CLAUDE_PLUGIN_ROOT}/presets/knip.json`;
@@ -191,8 +206,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
       `--config stylelint.bemit.config.js`, fuera de `verify`), su permiso
       `Bash(npm run lint:styles:bemit)` y su fila en `TECH-DEBT.md`. Es la
       única deuda de un preset que se integra sin pagar.
-    - Lo que ya estaba en rojo, y el código muerto, que no entra en `verify`
-      hasta llegar a cero, se quedan en `TECH-DEBT.md` con sus puntos abiertos.
+    - Lo que ya estaba en rojo, el código muerto, que no entra en `verify`
+      hasta llegar a cero, y la lista de pendientes de formato se quedan en
+      `TECH-DEBT.md` con sus puntos abiertos.
 11. **CI.** Si el repo tiene CI, propón los dos pasos de
     `${CLAUDE_PLUGIN_ROOT}/templates/ci.yml` que comprueban el tope de
     `CLAUDE.md` y los `paths` de las rules; si no tiene, propón la plantilla
@@ -233,15 +249,31 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
    archivo que toca un commit de deuda, y `git blame` daría ese reordenado a
    un commit que no se puede ignorar.
 5. **El formateo**, si el paso 8 lo propuso: sólo formato, y su contador a
-   cero. Su SHA entra en `.git-blame-ignore-revs` en un commit aparte, justo
-   después: un commit no puede llevar su propio SHA. Va después de la deuda
-   porque un pre-commit que ya existía revisa con las reglas nuevas cada
-   archivo que el formateo toca. GitHub lee ese archivo solo; `git blame` en
+   cero. Va después de la deuda porque un pre-commit que ya existía revisa con
+   las reglas nuevas cada archivo que el formateo toca. Su SHA entra en
+   `.git-blame-ignore-revs` en un commit aparte, justo después: un commit no
+   puede llevar su propio SHA. GitHub lee ese archivo solo; `git blame` en
    local, no (E-34). El commit del SHA, no el de formato, añade a la sección
    Git del `CLAUDE.md` la frase de la plantilla sobre `blame.ignoreRevsFile`,
    si no la tiene. Después propón, con confirmación, correr en el clon
    `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Antes no: con la
    opción puesta y sin el archivo, `git blame` falla.
+
+   Si ya hay un pre-commit que lintea, corre antes sobre la lista sus linters,
+   sin `--fix` (E-36): un archivo con hallazgos haría que rechace el commit, y
+   su `--fix` metería código en un commit que `git blame` ignora. Esos archivos
+   no se formatean: van a la lista de pendientes, en este mismo commit. Guarda
+   `git write-tree` antes del commit. Si el pre-commit aun así lo rechaza,
+   `HEAD` no se movió: no deshagas nada. Los archivos que nombra su salida
+   vuelven a como estaban
+   (`git restore --source=HEAD --staged --worktree <archivos>`), pasan a la
+   lista y se repite. Si entra, comprueba `git diff --quiet <árbol> HEAD`. Si
+   el pre-commit cambió algo, anota cuáles (`git diff --name-only <árbol> HEAD`)
+   antes de deshacer el commit (`git reset --soft HEAD~1`), devuélvelos a como
+   estaban con el mismo `git restore`, pásalos a la lista y repítelo. Si la
+   persona no quiere el formateo, el commit sólo lleva la lista, con todos, y
+   no hay SHA que ignorar.
+
 6. **El pre-commit nuevo**, si el proyecto no tenía, o lo que le falte al suyo
    de husky: `prepare`, `.husky/pre-commit`, el bloque de `lint-staged` y las
    dependencias de `paquete.preCommit`, que se instalan en este commit. Antes,
@@ -256,9 +288,9 @@ antes y deja pasar el formateo; después, cada commit de deuda formatearía
 entero cada archivo que toca. El 4 lleva también el `.prettierignore` y, sin
 configuración de Prettier, la de `prettier-style.mjs` (paso 8). La frase de
 `blame.ignoreRevsFile` entra en `CLAUDE.md` con la adopción, y el `git config`
-se propone tras el commit del SHA. Sólo si lo que corre el pre-commit (lint,
-estilos) estaba en verde en el paso 2: en rojo, rechazaría el formateo; sigue
-el orden de arriba y dilo en el reporte.
+se propone tras el commit del SHA. Si lo que corre el pre-commit da hallazgos
+en algún archivo de la lista, ese archivo va a la lista de pendientes, como en
+el 5 (E-36): el lint en rojo no obliga a volver al orden de arriba.
 
 ## Reporte
 

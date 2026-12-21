@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -355,6 +357,36 @@ test('adopt y la plantilla piden blame.ignoreRevsFile sólo con el archivo cread
   );
   assert.ok(created >= 0, 'el commit de formateo no crea el archivo');
   assert.ok(format.indexOf(command) > created, 'adopt no lo propone después');
+});
+
+// E-36: lo que la rama no formatea va a un bloque de `.prettierignore`, y
+// TECH-DEBT lo cuenta con un comando que tiene que encontrar ese bloque.
+test('el comando de TECH-DEBT cuenta la lista de pendientes que escribe adopt', () => {
+  const block = adoptSkill().match(/```gitignore\n([\s\S]*?)```/)?.[1];
+  assert.ok(block, 'adopt no enseña la lista de pendientes');
+  const lines = block
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const header = lines.filter((l) => l.startsWith('#'));
+  const row = read(PLUGIN, 'templates', 'docs', 'TECH-DEBT.md')
+    .split('\n')
+    .find((l) => l.includes('.prettierignore') && l.includes('sed '));
+  assert.ok(row, 'TECH-DEBT no cuenta la lista');
+  const command = row.match(/`(sed [^`]+)`/)[1].replaceAll('\\|', '|');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-standards-'));
+  try {
+    fs.writeFileSync(
+      path.join(dir, '.prettierignore'),
+      ['/.claude/rules/', '', ...header, '/src/a.ts', '/src/b.vue', ''].join(
+        '\n',
+      ),
+    );
+    const r = spawnSync('sh', ['-c', command], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.stdout.trim(), '2', r.stderr);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // Las palabras viven en un archivo local que no se sube: así el repo no nombra

@@ -3,10 +3,10 @@
 // stacks/), los conjuntos de rules, la configuración de Stylelint, los scripts,
 // dependencias y permisos que le tocan, y lo que el proyecto ya tiene (si el
 // repo tiene commits, linters, gestor de hooks de git, si su pre-commit
-// formatea, los nombres reales de sus scripts y las opciones que les faltan a
-// los de lint). Un script o un permiso de una herramienta sólo sale si el
-// proyecto la tiene o la instala la adopción. `adopt` sigue esta salida en vez de
-// suponerla. No escribe nada.
+// formatea, los nombres reales de sus scripts, las opciones que les faltan a
+// los de lint y si lintean con otro linter que el del stack). Un script o un
+// permiso de una herramienta sólo sale si el proyecto la tiene o la instala la
+// adopción. `adopt` sigue esta salida en vez de suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
@@ -126,6 +126,11 @@ const OPCIONES = [
     ],
   },
 ];
+
+// Los linters que corre un comando.
+const LINTERS = { eslint: /\beslint\b/, oxlint: /\boxlint\b/ };
+const lintersOf = (command) =>
+  Object.keys(LINTERS).filter((linter) => LINTERS[linter].test(command));
 
 /**
  * Las opciones de `OPCIONES` que le faltan a un comando, mirando cada tramo
@@ -322,6 +327,7 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
   // Los scripts con sus nombres reales: los del proyecto si ya hacen lo mismo,
   // y si no, los que propone el paquete.
   let real = { checks: [], formatea: [] };
+  const stackLint = paquete?.scripts.scripts.lint;
   if (paquete) {
     ({ scripts: paquete.scripts, ...real } = resolveScripts(
       paquete.scripts,
@@ -329,6 +335,41 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
       projectScripts,
       { ...scripts, formatea },
     ));
+  }
+
+  // Un lint que no corre el linter del stack (E-41). Sin script de lint,
+  // cuenta la configuración: el hook de cierre corre todo linter que la tenga.
+  // Con React y ESLint, el puente es eslint-plugin-oxlint en la versión de
+  // oxlint del paquete.
+  let linterAjeno = null;
+  const run = new Set(
+    scripts.lint.length
+      ? scripts.lint.flatMap((name) => lintersOf(projectScripts[name]))
+      : Object.keys(LINTERS).filter((linter) => lint[linter]),
+  );
+  if (paquete && run.size && !run.has(paquete.lint)) {
+    const [linter] = run;
+    const oxlint = paquete.dependencias.find(
+      (d) => packageName(d) === 'oxlint',
+    );
+    const puente =
+      paquete.lint === 'oxlint' && linter === 'eslint' && oxlint
+        ? `eslint-plugin-oxlint@${oxlint.slice('oxlint@'.length)}`
+        : null;
+    linterAjeno = {
+      linter,
+      scripts: scripts.lint,
+      comando: stackLint,
+      puente,
+    };
+    const origen = scripts.lint.length
+      ? `El lint del proyecto (${scripts.lint.join(', ')}) corre ${linter}`
+      : `El proyecto no tiene script de lint, pero sí ${lint[linter]} (el hook de cierre corre ${linter})`;
+    avisos.push(
+      puente
+        ? `${origen} y el stack lintea con ${paquete.lint}: propón pasar a ${paquete.lint} antes de mirar sus opciones (paso 8, E-41).`
+        : `${origen} y el stack lintea con ${paquete.lint}: esa dirección no tiene camino medido; dilo y pregunta (paso 8, E-41).`,
+    );
   }
 
   // Los scripts de lint y de estilos que ya existen, con las opciones que les
@@ -389,6 +430,7 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
       preCommitFormatea: preCommit.formatea,
       scripts,
       opcionesQueFaltan,
+      linterAjeno,
       formatea,
     },
     avisos,

@@ -2,6 +2,20 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.6 · De ESLint a oxlint en un proyecto React
+
+- `detect.mjs` da en `proyecto.linterAjeno` un lint que no corre el linter del
+  stack (o, sin script de lint, la configuración de otro linter), con el
+  comando del stack y, de ESLint a oxlint, el puente (eslint-plugin-oxlint en
+  la versión de oxlint), y lo avisa (E-41).
+- `adopt` decide el linter antes que nada del lint: propone pasar a oxlint, y
+  `eslint-coverage.mjs` dice qué reglas del ESLint del proyecto cubre el
+  preset, cuáles tienen par en oxlint y cuáles no. Las que tienen par se
+  encienden en `.oxlintrc.json`; ESLint sólo queda, con el puente al final de
+  su configuración, para lo que no tiene par y la persona quiere conservar.
+  Sólo lee la configuración de ESLint 9, y un error de ESLint sale con 2 y su
+  mensaje.
+
 ## 2026-12-22 · 0.2.5 · Los scripts de lint con sus opciones y los repos sin commits
 
 - `detect.mjs` da en `proyecto.opcionesQueFaltan` las opciones del hook de

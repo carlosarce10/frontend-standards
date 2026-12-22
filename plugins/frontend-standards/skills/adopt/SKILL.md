@@ -92,6 +92,52 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    documentación y configuración se cambian en el commit de la adopción, y las
    del código fuente, en su propio commit (ver «Commits»).
 8. **Lint.**
+   - **Primero, qué linter** (E-41). Si `proyecto.linterAjeno` no es `null`,
+     el lint del proyecto corre otro linter que el del stack (o, sin script de
+     lint, tiene su configuración, y el hook de cierre lo correría): se decide
+     antes que todo lo de abajo y antes que sus opciones (E-39). Con `puente`
+     (un proyecto React que lintea con ESLint), propón pasar a oxlint:
+     1. Con confirmación, `npm install --no-save` del `puente`
+        (eslint-plugin-oxlint, en la versión de oxlint), copia el preset como
+        se dice abajo y corre
+        `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/eslint-coverage.mjs" <archivos>`
+        con un archivo de cada tipo: un componente, un `.ts`, una prueba y una
+        configuración. Sólo lee `eslint.config.*` de ESLint 9: con un
+        `.eslintrc` sale con 2 y no hay camino medido; dilo y pregunta.
+     2. Cada regla de `conPar` se enciende en `.oxlintrc.json` con su nombre de
+        oxlint (`npx oxlint --rules`; `@typescript-eslint/` pasa a
+        `typescript/`, salvo las que oxlint sólo tiene con el nombre base, como
+        `no-array-constructor`) y sus opciones: pasar a oxlint no afloja
+        (E-30). oxlint sale con 1 ante un nombre que no existe. Repite hasta
+        que `conPar` quede vacío. El script no compara opciones: si la
+        configuración del proyecto escribe opciones para una regla cubierta,
+        compáralas con las del preset. Una regla que oxlint sólo tiene en
+        `nursery` sale en `sinPar`.
+     3. Cada regla de `sinPar` la decide la persona: se queda en ESLint o se
+        deja, con su porqué en `docs/DECISIONS.md`.
+     4. Si no se queda ninguna, ESLint sale entero (su configuración, sus
+        dependencias y sus permisos) y `lint` pasa a ser
+        `linterAjeno.comando`. Si se queda alguna, la configuración de ESLint
+        del proyecto no se reescribe: lleva al final
+        `...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json', { typeAware: true })`,
+        que apaga lo que ya corre oxlint, y un bloque que apaga (`'off'`) las
+        de `sinPar` que se dejaron; así ESLint corre sólo las que se quedaron.
+        El `puente` pasa a dependencia, fijo en esa versión; `lint` es
+        `linterAjeno.comando`, y ESLint va en `lint:eslint`, con
+        `--max-warnings 0`, en `verify` justo después de `lint`, con su permiso
+        `Bash(npm run lint:eslint)` y su línea en el `lint-staged`
+        (`eslint --fix --max-warnings 0 --no-warn-ignored`, después de la de
+        oxlint).
+
+     Todo eso entra en el commit de la adopción, y la deuda que saque oxlint,
+     en los suyos. Si la persona no quiere pasar a oxlint, el proyecto se queda
+     con su ESLint y no recibe nada de oxlint: ni `.oxlintrc.json`, ni oxlint
+     ni oxlint-tsgolint, ni sus permisos; en el `lint-staged`, la línea de
+     oxlint pasa a `eslint --fix --max-warnings 0 --no-warn-ignored`, y en la
+     sección del stack en `CLAUDE.md`, donde dice oxlint va ESLint. El hook de
+     cierre corre ESLint. Sin `puente` (un proyecto Vue que lintea con oxlint)
+     no hay camino medido: dilo y pregunta.
+
    - El linter del stack (`paquete.lint`). Sin su configuración en el
      proyecto, copia lo de `paquete.copia` y ajústalo a las rutas reales: en
      ESLint, su bloque `CONFIG` (módulos, archivo de tema, envoltorios de
@@ -185,7 +231,8 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      por script (oxlint con `--type-aware` y `--deny-warnings`; ESLint y
      Stylelint con `--max-warnings 0`): propón añadírselas, con confirmación.
      Lo que salga con ellas es deuda nueva, como la de una regla nueva (paso
-     10). Si la persona no las quiere, dilo en el reporte.
+     10). Si la persona no las quiere, dilo en el reporte. Un `lint` que pasa a
+     ser el del stack (E-41) ya trae las suyas.
    - El pre-commit (`paquete.preCommit`: `prepare`, `lint-staged` y las
      `dependencias` que lo corren) no entra con los scripts ni se instala
      ahora. Sin gestor de hooks de git (`hooksDeGit`), se escribe e instala al
@@ -334,7 +381,8 @@ comparación de la línea base con lo que pasaba antes de empezar.
 
 - Reemplazar un `CLAUDE.md`, la configuración de un linter o un `settings.json`
   que ya existen. La del linter en un repo que empezó sin commits, sí: es la
-  del generador (E-40).
+  del generador (E-40). La de ESLint sale al pasar a oxlint, con lo que no
+  tiene par a salvo (E-41).
 - Aflojar al unir un preset una regla que el proyecto ya cumplía (E-30).
 - Pagar la deuda en el commit de la adopción, o integrar con algo en rojo que
   antes estaba en verde (E-25).

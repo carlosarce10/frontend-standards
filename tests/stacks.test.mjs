@@ -549,7 +549,83 @@ test('a los scripts de lint de cada stack no les falta ninguna opción', () => {
     assert.equal(r.stack, stack.stack);
     assert.ok(Object.keys(scripts).length >= 2, stack.stack);
     assert.deepEqual(r.proyecto.opcionesQueFaltan, {}, stack.stack);
+    assert.equal(r.proyecto.linterAjeno, null, stack.stack);
   }
+});
+
+// E-41: un lint que no corre el linter del stack sale con el comando del stack
+// y, de ESLint a oxlint, con el puente en la versión de oxlint del paquete.
+test('un proyecto React que lintea con ESLint sale con su linter ajeno y el puente', () => {
+  project(
+    {
+      scripts: { lint: 'eslint .', build: 'tsc -b && vite build' },
+      dependencies: { react: '^19.3.1' },
+      devDependencies: { eslint: '^9.39.0', typescript: '~7.1.2' },
+    },
+    { 'eslint.config.js': '' },
+  );
+  const r = detect({ proyecto });
+  const oxlint = r.paquete.dependencias.find((d) => d.startsWith('oxlint@'));
+  assert.deepEqual(r.proyecto.linterAjeno, {
+    linter: 'eslint',
+    scripts: ['lint'],
+    comando: 'oxlint --type-aware --deny-warnings',
+    puente: `eslint-plugin-oxlint@${oxlint.slice('oxlint@'.length)}`,
+  });
+  assert.ok(
+    r.avisos.some((a) =>
+      /corre eslint y el stack lintea con oxlint: propón pasar a oxlint .*E-41/.test(
+        a,
+      ),
+    ),
+  );
+});
+
+test('sin script de lint, la configuración de otro linter también es linter ajeno', () => {
+  project(
+    {
+      scripts: { build: 'tsc -b && vite build' },
+      dependencies: { react: '^19.3.1' },
+      devDependencies: { eslint: '^9.39.0' },
+    },
+    { 'eslint.config.js': '' },
+  );
+  const r = detect({ proyecto });
+  assert.equal(r.proyecto.linterAjeno.linter, 'eslint');
+  assert.deepEqual(r.proyecto.linterAjeno.scripts, []);
+  assert.match(r.proyecto.linterAjeno.puente, /^eslint-plugin-oxlint@/);
+  assert.ok(
+    r.avisos.some((a) =>
+      /no tiene script de lint, pero sí eslint\.config\.js .*propón pasar a oxlint .*E-41/.test(
+        a,
+      ),
+    ),
+  );
+});
+
+test('de oxlint a ESLint no hay puente, y lo avisa sin camino medido', () => {
+  project({
+    scripts: { lint: 'oxlint --deny-warnings' },
+    dependencies: { vue: '^3.5.0' },
+    devDependencies: { oxlint: '1.98.0' },
+  });
+  const r = detect({ proyecto });
+  assert.equal(r.proyecto.linterAjeno.linter, 'oxlint');
+  assert.equal(r.proyecto.linterAjeno.puente, null);
+  assert.equal(r.proyecto.linterAjeno.comando, 'eslint . --max-warnings 0');
+  assert.ok(r.avisos.some((a) => /no tiene camino medido.*E-41/.test(a)));
+});
+
+test('si algún script de lint corre el linter del stack, no hay linter ajeno', () => {
+  project({
+    scripts: {
+      lint: 'npm run lint:es && npm run lint:ox',
+      'lint:es': 'eslint . --max-warnings 0',
+      'lint:ox': 'oxlint --type-aware --deny-warnings',
+    },
+    dependencies: { react: '^19.3.1' },
+  });
+  assert.equal(detect({ proyecto }).proyecto.linterAjeno, null);
 });
 
 // E-40: un repo sin commits empieza con el commit de lo que dejó el generador.
@@ -586,12 +662,19 @@ test('dice si no hay repo, si el repo no tiene commits o si los tiene', () => {
   assert.ok(!sinCommits(r));
 });
 
-test('adopt sigue las claves de E-39 y E-40', () => {
+test('adopt sigue las claves de E-39, E-40 y E-41', () => {
   const adopt = fs
     .readFileSync(path.join(PLUGIN, 'skills', 'adopt', 'SKILL.md'), 'utf8')
     .replace(/\s+/g, ' ');
   const lint = adopt.slice(adopt.indexOf('8. **Lint.**'), adopt.indexOf('9. '));
   assert.match(lint, /`proyecto\.opcionesQueFaltan`/);
+  assert.match(lint, /`proyecto\.linterAjeno`/);
+  assert.match(lint, /eslint-coverage\.mjs/);
+  // El linter se decide antes que sus opciones.
+  assert.ok(
+    lint.indexOf('`proyecto.linterAjeno`') <
+      lint.indexOf('`proyecto.opcionesQueFaltan`'),
+  );
   const commits = adopt.slice(
     adopt.indexOf('## Commits'),
     adopt.indexOf('## Reporte'),

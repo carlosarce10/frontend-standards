@@ -881,3 +881,63 @@ install` instala para el usuario si no se le da `--scope`.
   orden de imports, que va en su commit). El `.gitignore` de Vite no deja fuera
   `.env`, sólo `*.local`: `adopt` lo dice antes del commit base. No se ha
   visto en una sesión de `adopt` (ISSUES → I-14).
+
+## E-41 · Un proyecto React que lintea con ESLint pasa a oxlint, y ESLint sólo queda para lo que no tiene par
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre I-13. `detect.mjs` da `proyecto.linterAjeno`
+  cuando ningún script de lint corre el linter del stack o, sin script de
+  lint, cuando el proyecto tiene la configuración de otro linter (el hook de
+  cierre corre todo linter con configuración): el linter, sus scripts, el
+  comando de lint del stack y, de ESLint a oxlint, el `puente`
+  (eslint-plugin-oxlint en la versión de oxlint del paquete); lo avisa.
+  `adopt` (paso 8) lo decide antes que nada del lint: propone pasar a oxlint y
+  mide con `eslint-coverage.mjs` qué reglas del ESLint del proyecto cubre el
+  preset (`cubiertas`), cuáles tienen par en oxlint y el preset no enciende
+  (`conPar`) y cuáles no tienen par (`sinPar`). Las de `conPar` se
+  encienden en `.oxlintrc.json` con sus opciones; las de `sinPar` las decide
+  la persona. Si no queda ninguna, ESLint sale entero. Si queda alguna, la
+  configuración de ESLint del proyecto no se reescribe: lleva el puente al
+  final y apaga las de `sinPar` que se dejaron, y ESLint va en `lint:eslint`,
+  en `verify` después de `lint` y en el `lint-staged`. Si la persona no
+  quiere pasar, el proyecto se queda con su ESLint y no recibe nada de oxlint
+  (ni su configuración, ni sus dependencias, ni sus permisos ni su línea del
+  `lint-staged`).
+- **Por qué:** con los dos linters enteros, el hook de cierre corre oxlint y
+  `verify` y el CI, ESLint: la sesión y el CI revisan cosas distintas, y el
+  mismo hallazgo sale dos veces con nombres distintos. El stack React está
+  hecho para oxlint (preset, reglas que piden tipos, pre-commit, hook y
+  E-39). Medido con la configuración de ESLint de la plantilla `react-ts` de
+  create-vite 9.0.0, la última que la traía (desde 9.1.0 trae oxlint):
+  `@eslint/js`, typescript-eslint, `react-hooks` 7 y `react-refresh`. De 84
+  reglas encendidas, el preset cubre 64, 16 tienen par en oxlint
+  (`prefer-const`, `no-var`, `no-empty`, `typescript/ban-ts-comment`…) y 4
+  no lo tienen (`no-octal`, que el modo estricto ya prohíbe, y tres de React
+  Compiler en `react-hooks`). Con las 16 encendidas, oxlint 1.98.0 pasó y la
+  configuración del proyecto con el puente al final corrió en ESLint
+  exactamente esas 4. Con `recommendedTypeChecked`, de 107, el preset cubre
+  78 y quedan las mismas 4 sin par.
+- **Descartado:** dejar los dos linters enteros, por lo de arriba.
+  `@oxlint/migrate` 1.98.0: con esa misma configuración dejó fuera
+  `prefer-const`, `no-var`, `prefer-rest-params` y `prefer-spread` sin
+  listarlas entre las que no pudo pasar (sólo avisó de que no admite los
+  `files` anidados con que typescript-eslint las declara), y `--merge` no lee
+  el preset porque lleva comentarios; `eslint-coverage.mjs` parte de la
+  configuración que ESLint ya resolvió para cada archivo. Los `jsPlugins` de
+  oxlint para correr reglas de ESLint: siguen en alfa y fuera de semver.
+  Encender las 16 en el preset: es otra decisión, que cambia el preset para
+  todos los proyectos.
+- **Consecuencia:** el puente sigue a oxlint (su peer es `~` la versión de
+  oxlint): si sube oxlint, sube con él, y una prueba lo exige al del repo. Sin
+  `{ typeAware: true }`, el puente deja encendidas en ESLint las reglas que
+  piden tipos aunque oxlint las corra: con `recommendedTypeChecked` eran 14
+  de más. `eslint-coverage.mjs` no ve tres cosas, y `adopt` las dice: no
+  compara las opciones de las reglas cubiertas (las que el proyecto escribe
+  con opciones se comparan a mano con el preset), las reglas `nursery` de
+  oxlint salen en `sinPar` (`no-undef`, encendida en oxlint, siguió ahí) y
+  sólo lee `eslint.config.*` de ESLint 9: con un `.eslintrc` sale con 2. Si un
+  script de lint corre el linter del stack y el proyecto tiene además la
+  configuración de otro sin script, no hay `linterAjeno`, y el hook de cierre
+  corre los dos (ISSUES → I-16). Al revés (un proyecto Vue que lintea con
+  oxlint) `detect.mjs` lo avisa, pero no hay camino medido (ISSUES → I-15).
+  No se ha visto en una sesión de `adopt` (ISSUES → I-16).

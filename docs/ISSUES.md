@@ -39,22 +39,6 @@ lleva a un proyecto los cita. El formato es el de
   siempre es `main`: en el piloto React es `dev`, y su `main` lleva un mes sin
   cambios.
 
-### 🟡 I-13 · En un proyecto React que lintea con ESLint, ningún script corre el preset de oxlint
-
-- **Dónde:** `skills/adopt/detect.mjs`, `resolveScripts`, y
-  `skills/adopt/SKILL.md`, paso 8.
-- **Qué pasa y cómo se reproduce:** con `"lint": "eslint ."` y
-  `eslint.config.js`, `detect.mjs` copia el preset de oxlint
-  (`.oxlintrc.json`), instala oxlint y oxlint-tsgolint, no propone `lint`
-  porque el proyecto ya tiene uno que lintea y arma `verify` con ese
-  `npm run lint`, que corre ESLint; `avisos` sale vacío. El hook de cierre
-  corre oxlint con el preset sobre lo que se edita, pero `verify` y el CI no
-  lo corren nunca. Por el código, al revés pasa lo mismo: un proyecto Vue que
-  lintea con oxlint no correría el preset de ESLint.
-- **Qué se decidió:** nada todavía. Hay que elegir entre proponer el paso a
-  oxlint (y qué hacer con las reglas de ESLint que no tienen par) o dejar los
-  dos linters, con un script para cada uno.
-
 ### 🟡 I-14 · El camino de un repo sin commits (E-40) no se ha visto en una sesión de `adopt`
 
 - **Dónde:** `skills/adopt/SKILL.md`, el paso 1 y «Commits», «Si el repo no
@@ -68,8 +52,40 @@ lleva a un proyecto los cita. El formato es el de
   configuración del linter que dejó el generador.
 - **Qué se decidió:** nada todavía.
 
+### 🟡 I-15 · Un proyecto Vue que lintea con oxlint no tiene camino
+
+- **Dónde:** `skills/adopt/SKILL.md`, paso 8, «Primero, qué linter».
+- **Qué pasa y cómo se reproduce:** `detect.mjs` lo avisa (`linterAjeno` sin
+  `puente`), pero no se ha medido qué hacer. El preset de Vue depende de
+  eslint-plugin-vue, que revisa las plantillas: ahí manda ESLint, y el oxlint
+  del proyecto podría quedarse como paso rápido aparte, con el puente en
+  ESLint para que no repitan. No hay ningún proyecto así a mano.
+- **Qué se decidió:** nada todavía.
+
+### 🟡 I-16 · El paso a oxlint de E-41 no se ha visto en una sesión de `adopt`
+
+- **Dónde:** `skills/adopt/SKILL.md`, paso 8, y
+  `skills/adopt/eslint-coverage.mjs`.
+- **Qué pasa y cómo se reproduce:** se midió a mano en una copia con la
+  configuración de ESLint de la plantilla `react-ts` de create-vite 9.0.0: el
+  script, el ciclo de encender las reglas con par en `.oxlintrc.json` y la
+  configuración del proyecto con el puente al final funcionan, y quedaron las
+  4 sin par. No se ha corrido `adopt` entera sobre un proyecto React con
+  ESLint, ni se ha visto un ESLint reducido en `verify`, en el pre-commit y
+  en el hook de cierre a la vez, ni un proyecto que decide quedarse con
+  ESLint. Tampoco se ha probado con un `eslint.config.ts`. Y si un script de
+  lint corre oxlint y el proyecto tiene además un `eslint.config.*` sin
+  script, no hay `linterAjeno`: el hook de cierre corre los dos y `verify`
+  sólo oxlint.
+- **Qué se decidió:** nada todavía.
+
 ## Resueltos
 
+- I-13 · En un proyecto React que lintea con ESLint, ningún script corría el
+  preset de oxlint — E-41: `detect.mjs` lo avisa con `linterAjeno` y `adopt`
+  propone pasar a oxlint, midiendo con `eslint-coverage.mjs` lo que el preset
+  no cubre; ESLint sólo queda para lo que no tiene par. Lo de Vue pasa a I-15,
+  y lo no visto, a I-16, 2026-12-22
 - I-12 · `adopt` no tenía camino para un repo sin commits — E-40: antes de la
   adopción, un commit con lo que dejó el generador, y desde ahí el orden de
   siempre. No se hizo lo propuesto (la adopción entera en un commit): la

@@ -2,6 +2,14 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.7 · Las recomendadas de ESLint, en el preset de oxlint
+
+- El preset de React enciende 16 reglas que recomiendan @eslint/js,
+  typescript-eslint y react-hooks y que oxlint deja fuera de `correctness`:
+  `prefer-const`, `no-var`, `no-empty`, `typescript/ban-ts-comment`,
+  `react/unsupported-syntax` y otras once (E-42). Un proyecto que pasa de
+  ESLint a oxlint (E-41) ya no tiene que encenderlas a mano.
+
 ## 2026-12-22 · 0.2.6 · De ESLint a oxlint en un proyecto React
 
 - `detect.mjs` da en `proyecto.linterAjeno` un lint que no corre el linter del

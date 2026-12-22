@@ -79,6 +79,19 @@ lleva a un proyecto los cita. El formato es el de
   sólo oxlint.
 - **Qué se decidió:** nada todavía.
 
+### 🟡 I-17 · Un cambio de preset no llega a un proyecto que ya lo copió
+
+- **Dónde:** `skills/sync-rules/` y los presets (`stacks/<stack>/` y
+  `presets/`).
+- **Qué pasa y cómo se reproduce:** `sync-rules` sólo trae las rules; el
+  preset que `adopt` copió (`.oxlintrc.json`, `stylelint.config.js`) se
+  queda como estaba. Ni la línea de Stylelint de la 0.2.5 ni las 16 reglas de
+  la 0.2.7 (E-42) llegan solas: un proyecto React personal que copió los
+  presets de la 0.2.4 no tiene ninguna de las dos. Hoy el único camino es
+  volver a correr `adopt`, que compara su configuración con el preset y
+  propone lo que falta (paso 8).
+- **Qué se decidió:** nada todavía.
+
 ## Resueltos
 
 - I-13 · En un proyecto React que lintea con ESLint, ningún script corría el

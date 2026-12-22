@@ -941,3 +941,36 @@ install` instala para el usuario si no se le da `--scope`.
   corre los dos (ISSUES → I-16). Al revés (un proyecto Vue que lintea con
   oxlint) `detect.mjs` lo avisa, pero no hay camino medido (ISSUES → I-15).
   No se ha visto en una sesión de `adopt` (ISSUES → I-16).
+
+## E-42 · El preset de React enciende las recomendadas de ESLint que oxlint deja fuera de `correctness`
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre lo que E-41 dejó aparte. El preset de oxlint
+  de React enciende, con sus opciones por defecto, las 16 reglas que
+  recomiendan @eslint/js, typescript-eslint y `react-hooks` (la configuración
+  de ESLint de create-vite 9.0.0) y que oxlint deja en categorías apagadas:
+  `no-array-constructor`, `no-case-declarations`, `no-empty`,
+  `no-fallthrough`, `no-prototype-builtins`, `no-regex-spaces`, `no-var`,
+  `prefer-const`, `prefer-rest-params`, `prefer-spread`,
+  `typescript/ban-ts-comment`, `typescript/no-empty-object-type`,
+  `typescript/no-namespace`, `typescript/no-require-imports`,
+  `typescript/no-unsafe-function-type` y `react/unsupported-syntax`. Cada una
+  lleva su caso en el proyecto de prueba.
+- **Por qué:** un proyecto que pasa de ESLint a oxlint (E-41) tenía que
+  encenderlas a mano para no aflojar (E-30), y un proyecto nuevo con el preset
+  no las tenía, aunque son lo que el ecosistema da por bueno. No traen deuda:
+  sacan 0 hallazgos en las plantillas `react-ts` de create-vite 9.0.0 y
+  9.4.2, en un proyecto React personal de 10 archivos y en otro de 142. Las
+  opciones por defecto de oxlint coinciden con las de ESLint en lo probado
+  (`@ts-expect-error` sin descripción, `catch` vacío, desestructuración en
+  `prefer-const` y el comentario `falls through`).
+- **Descartado:** encender las categorías enteras donde están (`pedantic`,
+  `restriction` y `style`): traen 522 reglas por estas 16. Copiarles las
+  opciones que da ESLint: son las de por defecto.
+- **Consecuencia:** con la configuración de create-vite 9.0.0,
+  `eslint-coverage.mjs` ya no da nada en `conPar` (80 cubiertas), y E-41 queda
+  en decidir las 4 sin par. Un proyecto que ya copió el preset no las recibe
+  solo: hay que volver a correr `adopt` (ISSUES → I-17).
+  `react/unsupported-syntax`, en lo probado, salta con `eval` en un componente
+  de un `.tsx` y no en un hook de un `.ts`; `no-eval`, que el preset ya traía,
+  ve los dos.

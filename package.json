@@ -1,6 +1,6 @@
 {
   "name": "frontend-standards",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "description": "Marketplace personal con el plugin frontend-standards: rules, skills, hooks y presets de lint para proyectos de frontend.",
   "type": "module",

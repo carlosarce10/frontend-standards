@@ -194,6 +194,29 @@ test('el preset: cada override de no-restricted-imports repite las rutas comunes
   }
 });
 
+// E-42: lo que recomiendan @eslint/js, typescript-eslint y react-hooks fuera
+// de `correctness`. Sin ellas, un proyecto que pasa de ESLint (E-41) afloja.
+test('oxlint: las recomendadas fuera de correctness', needsDeps, () => {
+  has('src/lib/BadRecommended.ts', [
+    'eslint(no-array-constructor)',
+    'eslint(no-case-declarations)',
+    'eslint(no-empty)',
+    'eslint(no-fallthrough)',
+    'eslint(no-prototype-builtins)',
+    'eslint(no-regex-spaces)',
+    'eslint(no-var)',
+    'eslint(prefer-const)',
+    'eslint(prefer-rest-params)',
+    'eslint(prefer-spread)',
+    'typescript(ban-ts-comment)',
+    'typescript(no-empty-object-type)',
+    'typescript(no-namespace)',
+    'typescript(no-require-imports)',
+    'typescript(no-unsafe-function-type)',
+  ]);
+  has('src/features/orders/BadCompiler.tsx', ['react(unsupported-syntax)']);
+});
+
 test('oxlint: reglas con tipos', needsDeps, () => {
   has('src/lib/BadTypes.ts', [
     'typescript(no-explicit-any)',

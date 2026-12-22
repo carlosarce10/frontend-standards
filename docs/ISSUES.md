@@ -92,6 +92,112 @@ lleva a un proyecto los cita. El formato es el de
   propone lo que falta (paso 8).
 - **Qué se decidió:** nada todavía.
 
+### 🟡 I-18 · Integrar con squash pierde el commit de formato y su SHA
+
+- **Dónde:** `skills/adopt/SKILL.md` («Commits»: E-34, E-35 y E-36),
+  `skills/ship/SKILL.md` (paso 7) y la plantilla de `CLAUDE.md`.
+- **Qué pasa y cómo se reproduce:** el orden de commits de `adopt` supone que
+  los commits de la rama llegan tal cual a la de integración. Un proyecto que
+  integra por PR con squash los junta en uno: el commit de formato desaparece
+  y el SHA que `adopt` puso en `.git-blame-ignore-revs` no está en la
+  historia. `git blame` no avisa: con un SHA completo que no existe sale con 0
+  (git 2.54) y sigue mostrando el formato. También se juntan la adopción y los
+  commits de deuda que E-25 separa, y un rebase-merge cambia los SHA igual.
+  Salió en la primera adopción en un proyecto real: su sesión propuso dos PR,
+  uno sólo con el orden de imports y el formateo, que se integra primero, y
+  otro con la adopción, la deuda y el SHA del squash del primero. Ni `adopt`,
+  ni `ship`, ni la plantilla nombran el squash.
+- **Qué se decidió:** nada todavía. Opciones: que el paso 1 averigüe cómo
+  integra el repo (los ajustes del repo en GitHub, o preguntando) y, con
+  squash, parta la adopción en esos dos PR; o dejarlo como pregunta del paso 1,
+  sin camino escrito.
+
+### 🟡 I-19 · El registro de decisiones está fijo en `docs/DECISIONS.md`
+
+- **Dónde:** `rules/base/common/docs.md`, `rules/base/react/react-state.md`,
+  `skills/adopt/SKILL.md` (paso 7), `skills/sync-rules/SKILL.md` y las
+  plantillas `CLAUDE.md`, `DESIGN.md`, `skin.md` y `docs/README.md`.
+- **Qué pasa y cómo se reproduce:** un proyecto que ya lleva sus decisiones
+  como ADR (un archivo por decisión, en su propia carpeta) no tiene
+  `docs/DECISIONS.md`. El paso 7 sólo propone moverlas; si la persona se queda
+  con sus ADR, dos rules base, que el proyecto no edita, y `sync-rules` (las
+  contradicciones de E-24) siguen mandando a un archivo que no existe. Salió
+  en la primera adopción en un proyecto real: su sesión propuso no crear
+  `DECISIONS.md` y anotar la adopción y cada diferencia con la base en un ADR
+  nuevo.
+- **Qué se decidió:** nada todavía. Opciones: que `standard.json` diga dónde
+  está el registro de decisiones y las rules hablen de «el registro de
+  decisiones»; o aceptar los ADR como excepción, citada en el `CLAUDE.md` del
+  proyecto.
+
+### 🟡 I-20 · `verify` lleva el E2E aunque sólo pase en el CI
+
+- **Dónde:** `stacks/<stack>/package-scripts.json` (`verify`),
+  `stacks/<stack>/CLAUDE.stack.md` y `skills/adopt/SKILL.md` (paso 8).
+- **Qué pasa y cómo se reproduce:** con Playwright, `detect.mjs` pone
+  `test:e2e` en `verify`, y la sección del stack dice que `verify` es lo mismo
+  que el CI. Un proyecto cuyo CI corre el E2E en un contenedor, y en el que
+  una prueba falla siempre fuera de él (el foco en WebKit, en macOS), no puede
+  tener `verify` en verde en su máquina, y E-25 no deja integrar con un paso
+  de `verify` en rojo. No hay forma de decir que un paso sólo corre en el CI.
+  Salió en la primera adopción en un proyecto real.
+- **Qué se decidió:** nada todavía. Opciones: que el paso 2 vea si el E2E pasa
+  en local y, si no, `verify` lo deje al CI y `CLAUDE.md` lo diga; o un
+  `verify` local y otro del CI.
+
+### 🟡 I-21 · `comprobaciones.lint` apaga los tres linters a la vez
+
+- **Dónde:** `hooks/verify.mjs` y E-28.
+- **Qué pasa y cómo se reproduce:** `lint` enciende o apaga juntos oxlint,
+  ESLint y Stylelint. Un proyecto con un hook de cierre propio que ya corre
+  Stylelint no puede apagar sólo el del plugin: o pierde oxlint, o el mismo
+  hallazgo de Stylelint sale dos veces al cerrar. E-28 pide apagar una pieza
+  del plugin sólo si el hook propio corre lo mismo, y aquí corre una parte (y
+  sin `--max-warnings 0`). Salió en la primera adopción en un proyecto real.
+- **Qué se decidió:** nada todavía. Opciones: una clave por linter (`estilos`
+  aparte de `lint`), o que `adopt` proponga quitar Stylelint del hook propio y
+  dejarlo al del plugin.
+
+### 🟡 I-22 · Las reglas de tokens del preset de Stylelint marcan lo que no es deuda
+
+- **Dónde:** `presets/stylelint.config.js`
+  (`declaration-property-value-allowed-list`, `property-disallowed-list` y
+  los `overrides`).
+- **Qué pasa y cómo se reproduce:** salió en la primera adopción en un
+  proyecto real, y con el preset se reproducen los cuatro:
+  - `html { font-size: 100%; }`: da lo mismo que `inherit`, que sí vale.
+  - `box-shadow: var(--ring-focus)`: `CONFIG` admite un prefijo por
+    propiedad, y un proyecto con dos familias de tokens (sombras y anillos de
+    foco) tiene que tocar la regla, no `CONFIG`.
+  - `box-shadow: $shadow` en un mixin de `tools/`: el override de `tools/` no
+    exime estas reglas, y el valor de verdad llega como argumento, donde
+    Stylelint no lo revisa.
+  - `font-family: var(--font-display)` en un componente: la familia sale de un
+    token, pero la regla prohíbe la propiedad fuera de la hoja de tipografía,
+    mientras que un tamaño con token vale en cualquier sitio.
+
+  Las formas decorativas (`border-radius: 40% 60% 55% 45%`) van con excepción
+  y motivo, como está pensado.
+
+- **Qué se decidió:** nada todavía. El `100%` parece un falso positivo; los
+  prefijos podrían ser listas en `CONFIG`; la familia con token y el
+  argumento de un mixin son decisión de diseño.
+
+### 🟡 I-23 · `adopt` sube `enabledPlugins` a un repo compartido sin preguntar por el equipo
+
+- **Dónde:** `skills/adopt/SKILL.md` (paso 4) y `README.md` («Instalar»).
+- **Qué pasa y cómo se reproduce:** si el marketplace está en GitHub, el paso
+  4 escribe `extraKnownMarketplaces` y `enabledPlugins` en el
+  `.claude/settings.json` del repo. En un repo con más personas, al
+  integrarlo, a cada una le pide instalar el plugin cuando abre Claude Code en
+  él, y el `CLAUDE.md` del proyecto puede pedir el acuerdo del equipo para
+  cambiar `.claude/` o la configuración de lint. `adopt` no mira si hay más
+  autores ni lee esa condición. Salió en la primera adopción en un proyecto
+  real.
+- **Qué se decidió:** nada todavía. Opciones: que el paso 1 cuente los
+  autores (`git shortlog -sn`) y, con más de uno, pregunte si el equipo está
+  de acuerdo, con `--scope local` y sin `enabledPlugins` hasta entonces.
+
 ## Resueltos
 
 - I-13 · En un proyecto React que lintea con ESLint, ningún script corría el

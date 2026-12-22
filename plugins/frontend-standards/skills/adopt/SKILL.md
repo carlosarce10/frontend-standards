@@ -180,10 +180,11 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      los prefijos de otra librería que la hoja global ajuste;
      `CONFIG.mobileFirst` si `PRODUCT.md` dice «Teléfono primero»; y la hoja
      global, las de tokens, familias, `tools` y `utilities` en sus rutas
-     reales. Sin `bemit`, la hoja global y `tools` no cuentan: sin Sass no hay
-     capas ni mixins que pedir. Las clases sin prefijo de la hoja global y los
-     anchos escritos en un `@media` son deuda: se pagan como dice el paso 10,
-     no en el commit de la adopción. El preset pide
+     reales, y los prefijos de sus tokens (`fontSize`, `fontFamily`, `shadow`
+     y `radius`). Sin `bemit`, la hoja global y `tools` no cuentan: sin Sass
+     no hay capas ni mixins que pedir. Las clases sin prefijo de la hoja global
+     y los anchos escritos en un `@media` son deuda: se pagan como dice el paso
+     10, no en el commit de la adopción. El preset pide
      stylelint-config-standard-scss 17 o posterior; con una anterior, propón
      subirla. Con una configuración propia, la unión tampoco afloja: compara
      `npx stylelint --print-config` de una hoja global y de un componente.

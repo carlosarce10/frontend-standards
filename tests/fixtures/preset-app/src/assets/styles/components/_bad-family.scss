@@ -1,0 +1,13 @@
+// Fuera de la hoja de tipografía: una familia por su nombre, un token de tamaño
+// como familia y el atajo font.
+.c-bad-family {
+  font-family: Georgia, serif;
+}
+
+.c-bad-family__size {
+  font-family: var(--font-size-xl);
+}
+
+.c-bad-family__short {
+  font: inherit;
+}

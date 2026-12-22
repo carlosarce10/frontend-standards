@@ -128,7 +128,7 @@ lleva a un proyecto los cita. El formato es el de
   (`declaration-property-value-allowed-list`, `property-disallowed-list` y
   los `overrides`).
 - **Qué pasa y cómo se reproduce:** salió en la primera adopción en un
-  proyecto real, y con el preset se reproducen los cuatro:
+  proyecto real, y con el preset se reproducen los tres:
   - `html { font-size: 100%; }`: da lo mismo que `inherit`, que sí vale.
   - `box-shadow: var(--ring-focus)`: `CONFIG` admite un prefijo por
     propiedad, y un proyecto con dos familias de tokens (sombras y anillos de
@@ -136,22 +136,14 @@ lleva a un proyecto los cita. El formato es el de
   - `box-shadow: $shadow` en un mixin de `tools/`: el override de `tools/` no
     exime estas reglas, y el valor de verdad llega como argumento, donde
     Stylelint no lo revisa.
-  - `font-family: var(--font-display)` en un componente: la familia sale de un
-    token, pero la regla prohíbe la propiedad fuera de la hoja de tipografía,
-    mientras que un tamaño con token vale en cualquier sitio. La salida que
-    tomó esa adopción para tres piezas con la letra de títulos sin ser títulos
-    (la marca, una frase y un importe): declarar su familia en la hoja de
-    tipografía, dentro de `:where()`. Pasa Stylelint, pero la capa `elements`
-    lleva clases y cada bloque queda repartido entre dos parciales, contra
-    `itcss.md`; `type.md` no dice cómo se usa una familia fuera de su
-    etiqueta.
 
   Las formas decorativas (`border-radius: 40% 60% 55% 45%`) van con excepción
   y motivo, como está pensado.
 
-- **Qué se decidió:** nada todavía. El `100%` parece un falso positivo; los
-  prefijos podrían ser listas en `CONFIG`; la familia con token y el
-  argumento de un mixin son decisión de diseño.
+- **Qué se decidió:** la familia con token en un componente, que era el
+  cuarto, en 0.2.10 (E-45). Lo demás, nada todavía. El `100%` parece un falso
+  positivo; los prefijos podrían ser listas en `CONFIG`; el argumento de un
+  mixin es decisión de diseño.
 
 ### 🟡 I-23 · `adopt` sube `enabledPlugins` a un repo compartido sin preguntar por el equipo
 

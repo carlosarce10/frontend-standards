@@ -2,6 +2,17 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.10 · Las familias de letra, por su token
+
+- Un componente que no hereda su familia la toma en sus propios estilos, por
+  su token: `font-family: var(--font-display)`. La hoja de tipografía sólo se
+  las da a las etiquetas, y ya no lleva clases de componentes (E-45).
+- Stylelint rechaza, fuera de esa hoja, una familia por su nombre, un token de
+  tamaño como familia y el atajo `font`. `CONFIG.fontFamily` da el prefijo de
+  los tokens de familia (`--font-`).
+- `skin` escribe las familias como tokens por su rol (`--font-display`,
+  `--font-body`).
+
 ## 2026-12-22 · 0.2.9 · El registro de decisiones, el del proyecto
 
 - Las rules, `adopt`, `sync-rules` y las plantillas hablan del registro de

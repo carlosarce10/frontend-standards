@@ -1073,3 +1073,39 @@ install` instala para el usuario si no se le da `--scope`.
   `CHANGELOG.md` siguen fijos. Una carpeta de ADR con nombre en español choca
   con «nombres de archivo en inglés» de `docs.md`: es una diferencia del
   proyecto (E-24).
+
+## E-45 · Un componente toma su familia de letra por su token
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre el cuarto punto de I-22. Las familias son
+  tokens por su rol (`--font-display`, `--font-body`). La hoja de tipografía
+  se las da a las etiquetas, y sólo a ellas; un componente que no hereda la
+  suya la toma en sus propios estilos con `font-family: var(--font-<rol>)`,
+  como ya hacía con el tamaño. Fuera de esa hoja, Stylelint rechaza la familia
+  por su nombre, un token de tamaño usado como familia (`--font-size-*`
+  empieza igual que `--font-`) y el atajo `font`, que reinicia el tamaño y
+  el interlineado. La hoja de tipografía no cambia: sigue admitiendo el
+  atajo y las familias por su nombre. `CONFIG.fontFamily` da el prefijo.
+- **Por qué:** la rule `type` prohibía `font-family` en todo componente, y
+  un componente con la letra de títulos sin ser un título no tenía salida. En
+  el primer proyecto real, tres piezas así (la marca, una frase y un importe)
+  declararon su familia en la hoja de tipografía, dentro de `:where()`:
+  pasaba Stylelint, pero la capa `elements` llevaba clases y cada bloque
+  quedaba repartido entre dos parciales, contra `itcss.md`. Con el token, la
+  familia sigue saliendo de un solo sitio, `settings`, y cada bloque queda en
+  su parcial. Los dos proyectos reales ya nombran así sus familias.
+- **Descartado:** una utilidad por familia (`u-font-display`): es otra hoja
+  con familias y lleva el rol al marcado, y la utilidad gana a todo lo
+  demás. Dejar en la rule la salida de `:where()` en la hoja de tipografía:
+  pone clases en `elements` y reparte un bloque entre dos parciales. Un token
+  con respaldo (`var(--font-display, serif)`): el respaldo es una familia por
+  su nombre, y va en el token.
+- **Consecuencia:** un proyecto que copió el preset no recibe el cambio solo
+  (I-17): lo trae a mano, y mueve a cada parcial la familia que haya puesto en
+  la hoja de tipografía. Un proyecto cuyo prefijo de familias no es `--font-` lo
+  pone en `CONFIG.fontFamily`. En un token, el nombre de la familia va entre
+  comillas (`'Inter', sans-serif`): sin ellas, Stylelint pide minúsculas
+  (`value-keyword-case`), que en `font-family` no pide. Una hoja de tipografía
+  que nombra sus familias sin tokens sigue en verde: el token es lo que pide un
+  componente, no esa hoja. Nada impide aún poner clases en ella; E-45 quita el
+  motivo, no el camino.

@@ -9,6 +9,11 @@
   box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
 }
 
+// La letra de títulos fuera de un título, por su token (E-45).
+.c-card__title {
+  font-family: var(--font-display);
+}
+
 .c-card__title--muted {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }

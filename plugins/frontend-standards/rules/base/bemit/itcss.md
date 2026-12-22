@@ -29,8 +29,8 @@ no con un selector más pesado.
 - **`@use` y `@forward`**, nunca `@import`, que Sass ya retira. Un parcial que
   usa un mixin lo trae con `@use '../tools/<archivo>' as *`.
 - **Todo valor visual es un token de `settings`:** color, espacio
-  (`--space-*`), radio, sombra, tamaño de letra, duración y capa de apilado
-  (`z-index`). Un valor nuevo es un token nuevo, nunca un literal en un
+  (`--space-*`), radio, sombra, familia y tamaño de letra, duración y capa de
+  apilado (`z-index`). Un valor nuevo es un token nuevo, nunca un literal en un
   componente. Stylelint lo exige en color, letra, radio y sombra (fuera de las
   hojas de tokens); el espacio, la duración y el apilado, la revisión.
 - **Con capas de cascada (`@layer`):** `main.scss` declara el orden una vez

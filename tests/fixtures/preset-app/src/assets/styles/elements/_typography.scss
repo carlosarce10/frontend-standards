@@ -1,4 +1,14 @@
-// La única hoja que declara familias.
+// La hoja que da a cada etiqueta su familia: la única con familias por su
+// nombre y con el atajo font.
 body {
   font-family: Inter, sans-serif;
+}
+
+h1 {
+  font-family: var(--font-display);
+}
+
+// Los controles no heredan la letra por defecto.
+button {
+  font: inherit;
 }

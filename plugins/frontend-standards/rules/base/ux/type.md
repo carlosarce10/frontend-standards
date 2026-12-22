@@ -7,8 +7,12 @@ paths:
 
 # Tipografía
 
-- Las familias se declaran en una sola hoja. Ningún componente declara `font`
-  ni `font-family`; lo rechaza Stylelint.
+- Las familias son tokens por su rol (`--font-display`, `--font-body`). La
+  hoja de tipografía se las da a las etiquetas, y sólo a ellas: un componente
+  que no hereda la suya la toma en sus propios estilos, por su token
+  (`font-family: var(--font-display)`), nunca por su nombre. El atajo `font`
+  sólo va en esa hoja. Stylelint rechaza, fuera de ella, la familia por su
+  nombre y el atajo.
 - Todo tamaño de letra sale de la escala de tokens (`--font-size-*`), nunca un
   valor suelto. Lo rechaza Stylelint.
 - El tamaño del cuerpo y el mínimo los fija `PRODUCT.md` según quién lee. Si

@@ -317,7 +317,6 @@ test('Stylelint: color, tipografía, sombra, radio y BEM', needsDeps, () => {
   for (const rule of [
     'color-no-hex',
     'color-named',
-    'property-disallowed-list',
     'declaration-property-value-allowed-list',
     'declaration-property-value-disallowed-list',
     'scss/selector-class-pattern',
@@ -327,7 +326,43 @@ test('Stylelint: color, tipografía, sombra, radio y BEM', needsDeps, () => {
   const allowed = stylelintByFile
     .get('src/modules/orders/components/BadColor.vue')
     .filter((r) => r === 'declaration-property-value-allowed-list').length;
-  assert.equal(allowed, 3, 'font-size, box-shadow y border-radius');
+  assert.equal(
+    allowed,
+    4,
+    'font-size, font-family, box-shadow y border-radius',
+  );
+});
+
+test(
+  'Stylelint: un componente toma su familia por su token; el atajo font, sólo en la hoja de tipografía (E-45)',
+  needsDeps,
+  () => {
+    assert.deepEqual(
+      stylelintByFile.get(`${STYLES}/components/_bad-family.scss`).sort(),
+      [
+        'declaration-property-value-allowed-list',
+        'declaration-property-value-allowed-list',
+        'property-disallowed-list',
+      ],
+    );
+  },
+);
+
+test('Stylelint: el token de una familia no es uno de tamaño (E-45)', async () => {
+  const { CONFIG, stylelintConfig } = await import(
+    pathToFileURL(PRESETS['stylelint.config.js']).href
+  );
+  const family = (config) =>
+    stylelintConfig(config).rules['declaration-property-value-allowed-list'][0][
+      'font-family'
+    ];
+  const [porDefecto] = family(CONFIG);
+  assert.ok(porDefecto.test('var(--font-display)'));
+  assert.ok(!porDefecto.test('var(--font-size-xl)'));
+  assert.ok(!porDefecto.test('var(--font-display, serif)'));
+  // Con otro prefijo de tamaño, cualquier --font-<rol> es una familia.
+  const [otro] = family({ ...CONFIG, fontSize: '--text-' });
+  assert.ok(otro.test('var(--font-size)'));
 });
 
 test(

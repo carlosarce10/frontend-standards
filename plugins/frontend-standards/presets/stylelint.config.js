@@ -27,10 +27,14 @@ export const CONFIG = {
   toolsSheets: ['src/assets/styles/tools/**/*.scss'],
   // Las utilidades: el único sitio donde vale !important.
   utilitySheets: ['src/assets/styles/utilities/**/*.scss'],
-  // La única hoja que declara las familias tipográficas.
+  // La hoja que da a cada etiqueta su familia: la única con `font` y con
+  // familias por su nombre.
   typographySheets: ['src/assets/styles/elements/_typography.scss'],
   // Prefijos de los tokens que piden las reglas.
   fontSize: '--font-size-',
+  // Las familias, por rol (`--font-display`, `--font-body`): fuera de la hoja
+  // de tipografía, un componente toma la suya por su token.
+  fontFamily: '--font-',
   shadow: '--shadow-',
   radius: '--radius-',
   // El proyecto tiene componentes .vue: lee sus <style> y admite :deep() y
@@ -59,6 +63,16 @@ const SIZE_FEATURES = /^(?:min-|max-)?(?:width|height)$/;
 // (`calc(var(--radius-md) - 2px)`): el valor sigue al token.
 const token = (prefix) =>
   new RegExp(`^(?:var\\(${prefix}|(?:calc|clamp|min|max)\\(.*var\\(${prefix})`);
+// Una familia es un token entero (`var(--font-display)`), y no uno de tamaño
+// cuando su prefijo empieza igual (`--font-size-`).
+const family = ({ fontFamily, fontSize }) =>
+  new RegExp(
+    `^var\\(${fontFamily}${
+      fontSize.startsWith(fontFamily)
+        ? `(?!${fontSize.slice(fontFamily.length)})`
+        : ''
+    }[\\w-]+\\)$`,
+  );
 
 export default stylelintConfig(CONFIG);
 
@@ -69,6 +83,17 @@ export function stylelintConfig(config) {
   const VENDOR = config.vendorClasses.length
     ? `|(?:${config.vendorClasses.map(escape).join('|')})[\\w-]+`
     : '';
+  // Tamaño, sombra y radio salen de sus tokens en todas las hojas; la familia,
+  // en todas menos la de tipografía.
+  const tokenValues = {
+    'font-size': [token(config.fontSize), 'inherit'],
+    // El anillo de foco, por fuera o por dentro del borde.
+    'box-shadow': ['none', /^(?:inset )?0 0 0 /, token(config.shadow)],
+    'border-radius': ['0', '50%', 'inherit', token(config.radius)],
+  };
+  const allowedMessage = {
+    message: `Tamaño de letra, familia, sombra y radio salen de sus tokens (var(${config.fontSize}…), var(${config.fontFamily}<rol>), var(${config.shadow}…), var(${config.radius}…)); el tamaño, la sombra y el radio, también dentro de un calc() o un clamp(). Un anillo de foco «0 0 0 Npx», con o sin inset, sí vale.`,
+  };
   const PREFIXED = new RegExp(
     `^(?:[ocl]-${NAME}(?:__${NAME})?(?:--${NAME})?|u-${NAME}|(?:is|has)-${NAME}${VENDOR})$`,
   );
@@ -109,19 +134,18 @@ export function stylelintConfig(config) {
 
       // ── Tipografía, profundidad y radios: sólo tokens ─────────────────────
       'property-disallowed-list': [
-        ['font', 'font-family'],
-        { message: 'Las familias se declaran en una sola hoja; aquí, hereda.' },
+        ['font'],
+        {
+          message:
+            'El atajo font reinicia el tamaño y el interlineado: va sólo en la hoja de tipografía. Aquí, font-family con su token y cada propiedad por separado.',
+        },
       ],
       'declaration-property-value-allowed-list': [
         {
-          'font-size': [token(config.fontSize), 'inherit'],
-          // El anillo de foco, por fuera o por dentro del borde.
-          'box-shadow': ['none', /^(?:inset )?0 0 0 /, token(config.shadow)],
-          'border-radius': ['0', '50%', 'inherit', token(config.radius)],
+          ...tokenValues,
+          'font-family': [family(config), 'inherit'],
         },
-        {
-          message: `Tamaño de letra, sombra y radio salen de sus tokens (var(${config.fontSize}…), var(${config.shadow}…), var(${config.radius}…)), también dentro de un calc() o un clamp(). Un anillo de foco «0 0 0 Npx», con o sin inset, sí vale.`,
-        },
+        allowedMessage,
       ],
 
       // ── Nombres y especificidad (bem.md) ──────────────────────────────────
@@ -196,7 +220,13 @@ export function stylelintConfig(config) {
       },
       {
         files: config.typographySheets,
-        rules: { 'property-disallowed-list': null },
+        rules: {
+          'property-disallowed-list': null,
+          'declaration-property-value-allowed-list': [
+            tokenValues,
+            allowedMessage,
+          ],
+        },
       },
       ...(config.bemit
         ? [

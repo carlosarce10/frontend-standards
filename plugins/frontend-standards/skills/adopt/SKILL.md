@@ -96,8 +96,13 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
 7. **Registros.** Crea en `docs/` los que falten de la plantilla; los números
    de `TECH-DEBT.md` los pone el paso 10, no antes. `TESTING.md` queda como
    está en la plantilla: lo llena `/frontend-standards:test-strategy` (paso
-   12). Si el proyecto ya lleva sus decisiones o su deuda en otro sitio,
-   propón moverlas; no las dupliques. Al
+   12). Antes de crear `DECISIONS.md`, busca si el proyecto ya lleva sus
+   decisiones en otro registro, como un ADR por decisión en su carpeta: lo que
+   diga su `CLAUDE.md`, o `git ls-files` con `adr` o `decisi` en la ruta. Si
+   lo lleva, se queda como está (E-44): no se crea `DECISIONS.md`, la entrada
+   de la adopción (la D-1 de la plantilla) va como una entrada nueva de ese
+   registro, en su formato, y `CLAUDE.md` y `docs/README.md` lo nombran. Si
+   lleva su deuda en otro sitio, propón moverla; no la dupliques. Al
    mover un archivo, busca con `git grep` quién lo cita: las citas en
    documentación y configuración se cambian en el commit de la adopción, y las
    del código fuente, en su propio commit (ver «Commits»).
@@ -124,7 +129,7 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
         compáralas con las del preset. Una regla que oxlint sólo tiene en
         `nursery` sale en `sinPar`.
      3. Cada regla de `sinPar` la decide la persona: se queda en ESLint o se
-        deja, con su porqué en `docs/DECISIONS.md`.
+        deja, con su porqué en el registro de decisiones.
      4. Si no se queda ninguna, ESLint sale entero (su configuración, sus
         dependencias y sus permisos) y `lint` pasa a ser
         `linterAjeno.comando`. Si se queda alguna, la configuración de ESLint
@@ -258,8 +263,8 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    Si informa choques de nombre, para y pregunta. Después compara cada rule
    propia con las de la base que cubren sus mismos archivos: donde se
    contradicen, manda la propia. Enseña cada diferencia y, con confirmación,
-   anótala en `docs/DECISIONS.md` con las dos rules nombradas. Una rule base no
-   se edita en el proyecto.
+   anótala en el registro de decisiones con las dos rules nombradas. Una rule
+   base no se edita en el proyecto.
 10. **Línea base**, con lo que dejó el paso 8 y no con la configuración de
     antes. Corre cada paso de `verify` y el código muerto (`lint:dead`), con
     sus nombres reales; compáralos con lo que anotaste en el paso 2 (E-25) y

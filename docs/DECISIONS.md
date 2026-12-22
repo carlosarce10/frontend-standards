@@ -1032,3 +1032,44 @@ install` instala para el usuario si no se le da `--scope`.
   `--rama`, `detect.mjs` mira la rama que sigue la actual o, sin ella, `HEAD`:
   en la rama corta, `proyecto.ignoreRevs.fuera` sólo vale con `--rama`, porque
   la rama corta tiene sus propios SHA.
+
+## E-44 · El registro de decisiones lo nombra el `CLAUDE.md` del proyecto
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre I-19. Las rules, las skills y las plantillas
+  hablan del registro de decisiones del proyecto, y su `CLAUDE.md` dice cuál
+  es: un ADR por decisión en su carpeta, o `DECISIONS.md` con entradas
+  `D-<n>`, que es el que vale si no nombra ninguno. Con un registro que ya
+  existe, `adopt` lo deja como está: no crea `DECISIONS.md`, anota la
+  adopción como una entrada nueva de ese registro y lo nombra en `CLAUDE.md` y
+  en `docs/README.md`. Cada entrada nueva, en cualquier formato, lleva la
+  fecha, lo decidido, el porqué y lo descartado, con los encabezados del
+  registro; las que ya había no se reescriben. Un ADR se cita por su número
+  («ADR 0007»).
+- **Por qué:** dos rules base (`docs.md` y `react-state.md`), que el proyecto
+  no edita, y `sync-rules` mandaban a `docs/DECISIONS.md`, que un proyecto
+  con ADR no tiene. En el primer proyecto real, sus 11 ADR se citaban por su
+  número en 9 archivos de `src/`, en el `CLAUDE.md`, en sus rules propias y
+  en el README, y varios citaban los del backend, que lleva el mismo formato:
+  la rule empujaba a moverlos y a cambiar esas citas, y esa adopción los movió.
+  El `CLAUDE.md` siempre está en contexto cuando salta una rule y ya decía
+  adónde van las decisiones; es lo que el plugin hace con lo que cambia de un
+  proyecto a otro. Lo descartado se pide en los dos formatos porque es lo que
+  evita volver a discutir una decisión, y el ADR que se miró (Estado,
+  Contexto, Decisión y Consecuencias) no tenía dónde ponerlo.
+- **Descartado:** una clave en `standard.json` con la ruta: ningún script la
+  lee (sólo la nombran rules, skills y plantillas), así que cada rule tendría
+  que mandar a abrir ese archivo, y el `CLAUDE.md` tendría que decirlo igual
+  para las personas. Los ADR como excepción de E-24, citada en el `CLAUDE.md`:
+  las dos rules base seguirían mandando en cada sesión a un archivo que no
+  existe, y cada proyecto con ADR repetiría la excepción, anotada en el mismo
+  registro que está en duda. Proponer moverlos a `DECISIONS.md`: rompe citas
+  y la convención que el proyecto comparte con otros repos. Que `detect.mjs`
+  busque carpetas de ADR por su nombre: adivinaría nombres, y en el paso 7
+  basta con mirar y preguntar.
+- **Consecuencia:** las rules cambiadas llegan a los proyectos adoptados con
+  `sync-rules`. Un proyecto que ya movió sus ADR a `DECISIONS.md` no tiene
+  que deshacerlo. Sólo cubre las decisiones: `TECH-DEBT.md`, `ISSUES.md` y
+  `CHANGELOG.md` siguen fijos. Una carpeta de ADR con nombre en español choca
+  con «nombres de archivo en inglés» de `docs.md`: es una diferencia del
+  proyecto (E-24).

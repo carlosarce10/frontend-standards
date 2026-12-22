@@ -284,6 +284,40 @@ test('el índice de docs nombra cada registro de la plantilla', () => {
   }
 });
 
+test('el registro de decisiones lo nombra el CLAUDE.md del proyecto (E-44)', () => {
+  // Sólo nombran el archivo la rule que da el valor por defecto, adopt, que
+  // decide si se crea, y las plantillas que lo crean o lo indexan.
+  const nombran = new Set([
+    'rules/base/common/docs.md',
+    'skills/adopt/SKILL.md',
+    'templates/CLAUDE.md',
+    'templates/docs/README.md',
+  ]);
+  for (const file of walk(PLUGIN).filter((f) => f.endsWith('.md'))) {
+    const rel = path.relative(PLUGIN, file).split(path.sep).join('/');
+    if (rel === 'templates/docs/DECISIONS.md') continue;
+    const text = fs.readFileSync(file, 'utf8');
+    // La ruta fija no la nombra nadie: ni los pasos de adopt ni la plantilla.
+    assert.ok(!text.includes('docs/DECISIONS.md'), `${rel} nombra la ruta`);
+    if (text.includes('DECISIONS.md')) {
+      assert.ok(nombran.has(rel), `${rel} nombra DECISIONS.md`);
+    }
+  }
+  const docs = oneLine(read(BASE, 'common', 'docs.md'));
+  assert.match(docs, /van al registro que nombra el `CLAUDE\.md` del proyecto/);
+  assert.match(docs, /un ADR por decisión en su carpeta/);
+  assert.match(docs, /que es el que vale si no nombra ninguno/);
+  assert.match(
+    oneLine(read(PLUGIN, 'templates', 'CLAUDE.md')),
+    /o la carpeta de ADR del proyecto/,
+  );
+  const paso7 = oneLine(read(PLUGIN, 'skills', 'adopt', 'SKILL.md'));
+  assert.match(
+    paso7,
+    /Si lo lleva, se queda como está \(E-44\): no se crea `DECISIONS\.md`/,
+  );
+});
+
 test('TESTING.md y las skills que lo llenan nombran la misma ruta', () => {
   const ruta = 'docs/TESTING.md';
   assert.match(

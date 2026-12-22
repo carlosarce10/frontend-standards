@@ -94,24 +94,6 @@ lleva a un proyecto los cita. El formato es el de
   propone lo que falta (paso 8).
 - **Qué se decidió:** nada todavía.
 
-### 🟡 I-19 · El registro de decisiones está fijo en `docs/DECISIONS.md`
-
-- **Dónde:** `rules/base/common/docs.md`, `rules/base/react/react-state.md`,
-  `skills/adopt/SKILL.md` (paso 7), `skills/sync-rules/SKILL.md` y las
-  plantillas `CLAUDE.md`, `DESIGN.md`, `skin.md` y `docs/README.md`.
-- **Qué pasa y cómo se reproduce:** un proyecto que ya lleva sus decisiones
-  como ADR (un archivo por decisión, en su propia carpeta) no tiene
-  `docs/DECISIONS.md`. El paso 7 sólo propone moverlas; si la persona se queda
-  con sus ADR, dos rules base, que el proyecto no edita, y `sync-rules` (las
-  contradicciones de E-24) siguen mandando a un archivo que no existe. Salió
-  en la primera adopción en un proyecto real: su sesión propuso no crear
-  `DECISIONS.md` y anotar la adopción y cada diferencia con la base en un ADR
-  nuevo.
-- **Qué se decidió:** nada todavía. Opciones: que `standard.json` diga dónde
-  está el registro de decisiones y las rules hablen de «el registro de
-  decisiones»; o aceptar los ADR como excepción, citada en el `CLAUDE.md` del
-  proyecto.
-
 ### 🟡 I-20 · `verify` lleva el E2E aunque sólo pase en el CI
 
 - **Dónde:** `stacks/<stack>/package-scripts.json` (`verify`),
@@ -156,7 +138,13 @@ lleva a un proyecto los cita. El formato es el de
     Stylelint no lo revisa.
   - `font-family: var(--font-display)` en un componente: la familia sale de un
     token, pero la regla prohíbe la propiedad fuera de la hoja de tipografía,
-    mientras que un tamaño con token vale en cualquier sitio.
+    mientras que un tamaño con token vale en cualquier sitio. La salida que
+    tomó esa adopción para tres piezas con la letra de títulos sin ser títulos
+    (la marca, una frase y un importe): declarar su familia en la hoja de
+    tipografía, dentro de `:where()`. Pasa Stylelint, pero la capa `elements`
+    lleva clases y cada bloque queda repartido entre dos parciales, contra
+    `itcss.md`; `type.md` no dice cómo se usa una familia fuera de su
+    etiqueta.
 
   Las formas decorativas (`border-radius: 40% 60% 55% 45%`) van con excepción
   y motivo, como está pensado.
@@ -197,8 +185,23 @@ lleva a un proyecto los cita. El formato es el de
   adopción real, cuyo PR de formato ya entró con squash; reconocer los asuntos
   de squash de otro host cuando haya un proyecto ahí.
 
+### 🟡 I-25 · Un registro de decisiones que ya existe (E-44) no se ha visto en una sesión de `adopt`
+
+- **Dónde:** `skills/adopt/SKILL.md`, el paso 7.
+- **Qué pasa y cómo se reproduce:** E-44 cambió el texto de las rules, de
+  `adopt`, de `sync-rules` y de las plantillas, y una prueba lo fija; no se
+  ha corrido `adopt` sobre un proyecto con un ADR por decisión. La búsqueda
+  del paso 7 es una pista para mirar y preguntar, no un detector:
+  `git ls-files` con `adr` en la ruta también encuentra nombres que no son
+  de ADR (`cuadro`, `padre`).
+- **Qué se decidió:** nada todavía.
+
 ## Resueltos
 
+- I-19 · El registro de decisiones estaba fijo en `docs/DECISIONS.md` — E-44:
+  las rules, las skills y las plantillas hablan del registro de decisiones, que
+  nombra el `CLAUDE.md` del proyecto (un ADR por decisión o `DECISIONS.md`), y
+  `adopt` deja como está un registro que ya existe, 2026-12-22
 - I-18 · Integrar con squash perdía el commit de formato y su SHA — E-43: con
   squash o con rebase, la adopción va en dos PR (el formateo primero) y el SHA
   se lee de la rama de integración después de integrar; `detect.mjs` cuenta

@@ -34,9 +34,10 @@ un commit aparte.
 ## Convenciones
 
 - **Comentarios:** explican el porqué en una o dos líneas. El razonamiento
-  largo va a `docs/DECISIONS.md` y el código cita su ID.
+  largo va al registro de decisiones y el código cita su ID.
 - **Documentación** (`docs/`, índice en `docs/README.md`): las decisiones van a
-  `DECISIONS.md`, la deuda a `TECH-DEBT.md` con los números de sus comandos, y
+  {{`DECISIONS.md`, una entrada `D-<n>` por decisión, o la carpeta de ADR del
+  proyecto}}, la deuda a `TECH-DEBT.md` con los números de sus comandos, y
   lo que encuentres y no arregles a `ISSUES.md`, en el mismo cambio. El formato
   está en `.claude/rules/docs.md`.
 - **Textos de UI:** español, de tú y sin i18n. Fechas, importes y números, con
@@ -97,5 +98,5 @@ proyecto (`project`): {{`skin` y las que tenga}}.
 
 **Si una rule propia contradice una de `frontend-standards`, manda la propia.**
 En pruebas, sobre las dos manda `docs/TESTING.md`.
-Cada diferencia tiene su entrada en `docs/DECISIONS.md`, que nombra las dos
-rules. Lo que valga también para otros proyectos se cambia en el plugin.
+Cada diferencia tiene su entrada en el registro de decisiones, que nombra las
+dos rules. Lo que valga también para otros proyectos se cambia en el plugin.

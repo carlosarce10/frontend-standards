@@ -16,7 +16,7 @@ paths:
   4. la caché de consultas, para lo que viene del servidor (`react-data.md`);
   5. un contexto, para lo que cambia poco y usa media app (sesión, tema).
 
-  No hay store global propio sin una decisión en `docs/DECISIONS.md`.
+  No hay store global propio sin una decisión en el registro de decisiones.
 
 - **No se copia en estado lo que ya existe**: ni los datos de una consulta,
   que dejarían de actualizarse, ni las props, salvo un valor inicial explícito

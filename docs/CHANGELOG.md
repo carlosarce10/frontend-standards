@@ -2,6 +2,16 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.9 · El registro de decisiones, el del proyecto
+
+- Las rules, `adopt`, `sync-rules` y las plantillas hablan del registro de
+  decisiones que nombra el `CLAUDE.md` del proyecto: un ADR por decisión en su
+  carpeta, o `DECISIONS.md`, que es el que vale si no nombra ninguno (E-44).
+- `adopt` deja como está un registro que ya existe: no crea `DECISIONS.md` y
+  anota la adopción como una entrada nueva de ese registro.
+- Toda entrada nueva lleva la fecha, lo decidido, el porqué y lo descartado, en
+  cualquier formato, y un ADR se cita por su número («ADR 0007»).
+
 ## 2026-12-22 · 0.2.8 · La adopción en un repo que integra con squash
 
 - `adopt` averigua la rama de integración y confirma cómo se integra en ella:

@@ -37,8 +37,8 @@ project`) no se tocan.
    - **Sobrantes:** rules de un conjunto de la base que la base ya no le da al
      proyecto. No se borran solas: pregunta.
    - **Contradicciones:** si una rule nueva o actualizada contradice una propia
-     del proyecto, manda la propia. Propón su entrada en `docs/DECISIONS.md`,
-     con las dos rules nombradas.
+     del proyecto, manda la propia. Propón su entrada en el registro de
+     decisiones, con las dos rules nombradas.
    - **Conjuntos nuevos:** corre `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs"`.
      Si da un conjunto que `reglas` no declara (el proyecto empezó a usar React
      Hook Form o Sass, por ejemplo), propón añadirlo. Si es `bemit`, propón

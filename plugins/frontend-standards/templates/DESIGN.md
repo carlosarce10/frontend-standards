@@ -94,6 +94,6 @@ pares llegan a AA en los dos temas. Los pares están en `docs/contrast-pairs.jso
 
 ## Diferencias deliberadas
 
-| Aquí  | Lo que dirían las rules de `frontend-standards` | Por qué (ID en `docs/DECISIONS.md`) |
-| ----- | ----------------------------------------------- | ----------------------------------- |
-| {{…}} | {{…}}                                           | {{D-n}}                             |
+| Aquí  | Lo que dirían las rules de `frontend-standards` | Por qué (ID de la decisión) |
+| ----- | ----------------------------------------------- | --------------------------- |
+| {{…}} | {{…}}                                           | {{su ID}}                   |

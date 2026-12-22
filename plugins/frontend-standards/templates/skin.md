@@ -22,4 +22,4 @@ Cómo se aplican aquí los roles de `color.md`. Los valores viven en
   botones}}.
 - **Tipografía:** {{familias, para qué es cada una y el tamaño del título de
   página y de bloque}}.
-- **Excepciones decididas:** {{cada una con su D-n de `docs/DECISIONS.md`}}.
+- **Excepciones decididas:** {{cada una con el ID de su decisión}}.

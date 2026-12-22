@@ -15,16 +15,19 @@ paths:
   cambio.
 - Nombres de archivo en inglés y contenido en español. Los registros van en
   mayúsculas (`ISSUES.md`) y las guías en kebab-case (`guides/card-design.md`).
-- Un registro se cita por su nombre y su sección («DECISIONS → D-4»), y una
-  ruta, completa.
+- Un registro se cita por su nombre y su sección («DECISIONS → D-4»; un ADR,
+  por su número: «ADR 0007»), y una ruta, completa.
 - Lo normativo (`CLAUDE.md`, las rules, `DESIGN.md`) no lleva planes, ideas ni
   bitácora.
 
 ## Los registros
 
-- **`DECISIONS.md`:** cada decisión es una entrada `D-<n>` con fecha, lo
-  decidido, el porqué y lo descartado. No se vuelve a discutir sin una entrada
-  nueva que la reemplace, y el código cita el ID en vez de repetir el porqué.
+- **Decisiones:** van al registro que nombra el `CLAUDE.md` del proyecto: un
+  ADR por decisión en su carpeta, o `DECISIONS.md`, una entrada `D-<n>` por
+  decisión, que es el que vale si no nombra ninguno. Cada entrada nueva lleva
+  la fecha, lo decidido, el porqué y lo descartado, con los encabezados del
+  registro. No se vuelve a discutir sin una entrada nueva que la reemplace, y
+  el código cita el ID en vez de repetir el porqué.
 - **`TECH-DEBT.md`:** contadores que sólo pueden bajar, cada uno con el comando
   que lo mide. Los números se copian de la salida del comando, nunca se
   estiman. Quien salda un punto lo borra en el mismo cambio.

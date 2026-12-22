@@ -20,6 +20,25 @@ lleva a un proyecto los cita. El formato es el de
   lista.
 - **Qué se decidió:** nada todavía.
 
+### 🟡 I-9 · `adopt` y `test-strategy` no avisan si la rama está atrás de su remoto
+
+- **Dónde:** `skills/adopt/SKILL.md` y `skills/test-strategy/SKILL.md`, el
+  primer paso de cada una.
+- **Qué pasa y cómo se reproduce:** ninguna compara la rama con su remoto antes
+  de empezar. El clon de I-4 salió de un `main` local 249 commits atrás del
+  remoto del proyecto, y sin remoto nada lo notó: `adopt` trabajó sobre una foto
+  de siete semanas, que ya no sirve para adoptar de verdad, y `test-strategy`
+  dio por actual un CI cortado que el remoto ya había arreglado (sus otros dos
+  hallazgos se sostienen en el `main` del remoto). Con remoto pasa lo mismo si
+  nadie corre `git fetch`. Se reproduce clonando un repo local cuyo `main` está
+  atrás de `origin/main`.
+- **Qué se decidió:** nada todavía. Propuesta: en su primer paso, las dos corren
+  `git fetch` si hay remoto y, si la rama base está atrás de la del remoto, lo
+  dicen y preguntan antes de seguir; sin remoto, el informe dice que todo sale
+  de la copia local. La rama base es la de integración del proyecto, que no
+  siempre es `main`: en el piloto React es `dev`, y su `main` lleva un mes sin
+  cambios.
+
 ## Resueltos
 
 - I-4 · `adopt` no se había vuelto a correr entera desde E-29 — corrida

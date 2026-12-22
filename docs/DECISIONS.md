@@ -785,7 +785,10 @@ install` instala para el usuario si no se le da `--scope`.
   sin que Carlos decida los cinco puntos de I-7.
 - **Consecuencia:** un proyecto adoptado tiene `docs/TESTING.md` en el índice
   de `docs/`. Lo que la sección 5 decía distinto de las rules base lo
-  resolvió E-38. La skill no se ha corrido en un proyecto.
+  resolvió E-38. Su primera corrida, en el clon del piloto Vue ya
+  adoptado (5.51 USD, 12 minutos, sin asesor), respondió las 🤖 con evidencia,
+  revirtió sus mutaciones, pidió confirmación para el E2E repetido y Stryker, y
+  dejó 18 preguntas en una sola ronda sin tocar código ni la sección 4.
 
 ## E-38 · En pruebas manda `docs/TESTING.md`, y la red se simula con MSW
 

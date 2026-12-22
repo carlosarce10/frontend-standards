@@ -7,18 +7,33 @@ lleva a un proyecto los cita. El formato es el de
 
 ## Abiertos
 
-### 🟡 I-4 · `adopt` no se ha vuelto a correr entera desde E-29
+### 🟡 I-8 · E-33 y la recuperación de E-36 no se han visto en una sesión de `adopt`
 
-- **Dónde:** `skills/adopt/SKILL.md`; E-29 a E-36.
-- **Qué pasa y cómo se reproduce:** el orden nuevo de commits, la comparación
-  de reglas, el contador de `bemit`, el hook de E-33, el formateo previo de
-  E-35 y la lista de pendientes de E-36 tienen sus pruebas, y los commits se
-  repitieron a mano en los clones de los pilotos. Ninguna sesión ha seguido la
-  skill completa con esos cambios.
-- **Qué se decidió:** nada todavía. Pide una adopción entera en un clon.
+- **Dónde:** `hooks/format.mjs` (E-33) y `skills/adopt/SKILL.md`, «Commits», el
+  5 (E-36).
+- **Qué pasa y cómo se reproduce:** la corrida de I-4 formateó antes de la
+  adopción (E-35), así que no quedó archivo sin formato que el hook tuviera que
+  saltar, y el pre-commit nunca rechazó ni cambió el commit de formato. Las dos
+  cosas tienen sus pruebas y sus mediciones a mano en los clones. Se ven en un
+  proyecto sin pre-commit que formatee y con formato pendiente (el piloto
+  React), y en uno cuyo lint del pre-commit dé hallazgos en un archivo de la
+  lista.
+- **Qué se decidió:** nada todavía.
 
 ## Resueltos
 
+- I-4 · `adopt` no se había vuelto a correr entera desde E-29 — corrida
+  completa de 0.2.3 en un clon del piloto Vue, sin asesor: 16.03 USD en 5
+  turnos. Hizo los tres commits de formato antes de la adopción (E-35), pasó
+  los linters del pre-commit sin `--fix` antes del formato y comprobó el árbol
+  en cada commit (E-36), convirtió en la lista de pendientes el bloque que el
+  proyecto ya tenía en `.prettierignore` (29 archivos, contados en
+  `TECH-DEBT.md`), comparó las reglas antes y después de unir ESLint y
+  Stylelint (E-30), dejó `bemit` como contador (E-31), puso las citas después
+  de la deuda (E-29) y propuso `blame.ignoreRevsFile` tras el SHA (E-34). Lo
+  verde siguió verde. Sin interacción, Claude Code no le dejó escribir en
+  `.claude/` ni hacer commits (el `ask` de la plantilla): dejó cada paso en un
+  script para la persona. Lo no visto pasa a I-8, 2026-12-21
 - I-7 · La sección 5 de `TESTING.md` y las rules base no decían lo mismo
   (simulación, E2E, pipeline, inestables y cuál manda) — E-38: manda
   `TESTING.md`, y `vue/unit-tests.md` simula la red con MSW, 2026-12-21

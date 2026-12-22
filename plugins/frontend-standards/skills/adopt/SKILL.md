@@ -35,21 +35,31 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    Si ya existe `.claude/standard.json` con
    `"estandar": "frontend-standards"`, el repo ya adoptó el estándar: usa
    `/frontend-standards:sync-rules`. Si existe sin esa marca, el repo sigue otro
-   estándar: para y dilo. No se adopta encima de otro.
+   estándar: para y dilo. No se adopta encima de otro. La rama de integración
+   no siempre es `main`: la dice la sección Git del `CLAUDE.md`; si no,
+   pregunta. La rama corta sale de ella, al día con su remoto (`git fetch`
+   antes).
 2. **Qué tiene el proyecto.** Corre
-   `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs"` y sigue su salida en
-   los pasos siguientes: el stack, los conjuntos, la configuración de Stylelint,
-   el paquete del stack (scripts, dependencias y pre-commit, ya sin lo de las
-   herramientas que el proyecto no tiene), los permisos y lo que el
-   proyecto ya tiene (linters, gestor de hooks de git y los nombres reales de
-   sus scripts). Si `avisos` no está vacío, dilo antes de seguir; sin stack se
-   adoptan sólo los conjuntos del núcleo. **Cómo está hoy:** corre los scripts
-   de `proyecto.scripts` (formato, lint, estilos, tipos, pruebas, E2E y código
-   muerto, sólo los que comprueban) y el build, y anota cuáles pasan. Los de
-   `proyecto.formatea` reescriben el repo: no se corren. Lo que está en verde
-   sigue en verde (paso 10). Si el pre-commit del proyecto ya formatea
-   (`proyecto.preCommitFormatea`), mira ya si hay formato pendiente: el
-   formateo puede tener que ir antes del paso 3 (ver «Commits», E-35).
+   `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs" --rama origin/<rama de integración>`
+   y sigue su salida en los pasos siguientes: el stack, los conjuntos, la
+   configuración de Stylelint, el paquete del stack (scripts, dependencias y
+   pre-commit, ya sin lo de las herramientas que el proyecto no tiene), los
+   permisos y lo que el proyecto ya tiene (linters, gestor de hooks de git y
+   los nombres reales de sus scripts). Si `avisos` no está vacío, dilo antes
+   de seguir; sin stack se adoptan sólo los conjuntos del núcleo. **Cómo está
+   hoy:** corre los scripts de `proyecto.scripts` (formato, lint, estilos,
+   tipos, pruebas, E2E y código muerto, sólo los que comprueban) y el build, y
+   anota cuáles pasan. Los de `proyecto.formatea` reescriben el repo: no se
+   corren. Lo que está en verde sigue en verde (paso 10). Si el pre-commit del
+   proyecto ya formatea (`proyecto.preCommitFormatea`), mira ya si hay formato
+   pendiente: el formateo puede tener que ir antes del paso 3 (ver «Commits»,
+   E-35).
+   **Cómo se integra:** `proyecto.integracion` cuenta en la historia de la
+   rama los merges, los PR aplastados (`asunto (#n)`) y los commits directos;
+   un rebase no deja rastro; sin remoto, `--rama <rama>`. Confírmalo con la
+   persona antes del paso 3: con
+   squash o con rebase, la adopción va en dos PR (ver «Commits», «Si la
+   integración reescribe los SHA», E-43).
 3. **`.claude/standard.json`** desde la plantilla: la marca `estandar` tal
    cual, la versión de la base y los `conjuntos` de `detect.mjs` en `reglas`.
    Sin la marca, los hooks y `sync-rules` ignoran el proyecto. Si el typecheck
@@ -316,7 +326,8 @@ nuevo, lo está (E-25). Cada commit, con confirmación explícita
    cero. Va después de la deuda porque un pre-commit que ya existía revisa con
    las reglas nuevas cada archivo que el formateo toca. Su SHA entra en
    `.git-blame-ignore-revs` en un commit aparte, justo después: un commit no
-   puede llevar su propio SHA. GitHub lee ese archivo solo; `git blame` en
+   puede llevar su propio SHA. Con squash o con rebase, no: ver «Si la
+   integración reescribe los SHA». GitHub lee ese archivo solo; `git blame` en
    local, no (E-34). El commit del SHA, no el de formato, añade a la sección
    Git del `CLAUDE.md` la frase de la plantilla sobre `blame.ignoreRevsFile`,
    si no la tiene. Después propón, con confirmación, correr en el clon
@@ -356,6 +367,49 @@ se propone tras el commit del SHA. Si lo que corre el pre-commit da hallazgos
 en algún archivo de la lista, ese archivo va a la lista de pendientes, como en
 el 5 (E-36): el lint en rojo no obliga a volver al orden de arriba.
 
+**Si la integración reescribe los SHA** (squash o rebase, confirmado en el
+paso 2; E-43), el commit que `git blame` ignora tiene que estar en la rama de
+integración, y su SHA se lee de ella después de integrar: el de la rama corta
+no existe ahí, y `git blame` lo salta sin avisar. La adopción va en dos PR:
+
+- **El primero, sólo el orden de imports y el formateo** (los commits 4 y 5,
+  con lo que dice el párrafo de arriba: el `.prettierignore`, la configuración
+  de `prettier-style.mjs` si no había y la lista de pendientes de E-36), antes
+  de escribir nada de la adopción, aunque el pre-commit no formatee: antes de
+  la adopción, el pre-commit aún corre las reglas de antes. Si
+  `npx prettier --check .`, con el orden de imports puesto, no marca nada, no
+  hay primer PR, salvo que ya se haya integrado: si la configuración de
+  Prettier ya trae el orden de imports del plugin y `.git-blame-ignore-revs`
+  no lleva su SHA, pregunta si un PR de formato de esta adopción ya entró; si
+  es así, es la vuelta. Ábrelo con `/frontend-standards:ship`, diciéndole que
+  se integra por PR con squash (o con rebase), porque el `CLAUDE.md` aún no
+  lo dice: para en `gh pr create`, y tú también. El reporte dice que se
+  integra con squash y que después se vuelve a correr `adopt`. Si la rama de
+  integración se mueve antes de integrarlo, el PR se rehace sobre ella al día
+  (se descartan sus commits y se repiten los comandos) en vez de resolver
+  conflictos.
+- **Al volver**, `git fetch`, y la rama corta sale de la de integración al
+  día. El SHA es el del commit que dejó el primer PR
+  (`gh pr view <PR> --json mergeCommit`; si no, pregúntalo): con squash, el
+  único; con rebase, el último, que es el de formato. Tiene que estar en la
+  rama (`git merge-base --is-ancestor <SHA> origin/<rama>`). Vuelve a medir
+  `npx prettier --check .`: lo que llegó sin formato entre los dos PR va a la
+  lista de pendientes.
+- **El segundo PR, todo lo demás**, en el orden de arriba sin el 4 ni el 5: la
+  adopción, la deuda, las citas, el SHA en `.git-blame-ignore-revs` (con la
+  frase de `blame.ignoreRevsFile` en `CLAUDE.md`) y el pre-commit nuevo. Al
+  integrarlo, la adopción y la deuda quedan en un solo commit de la rama de
+  integración; el PR los conserva por separado para revisarlos. Antes de
+  abrirlo, `detect.mjs --rama origin/<rama>` comprueba que cada SHA del archivo
+  esté en la rama de integración (`proyecto.ignoreRevs.fuera` vacío); sin
+  `--rama` mira la rama corta, que los tiene todos. En el CI no: un checkout de
+  un solo commit los daría por fuera.
+
+La sección Git del `CLAUDE.md` dice que se integra por PR con squash (o con
+rebase); si sale de la plantilla, esa es su viñeta de integrar. Desde ahí, un
+commit que sólo reformatea (un archivo que sale de la lista de pendientes) va
+en su propio PR, y su SHA, en el siguiente.
+
 **Si el repo no tiene commits** (lo ve el paso 1; si `detect.mjs` corre antes,
 `proyecto.git` es `sin-commits` y sale en `avisos`), es uno recién creado: todo
 está sin seguimiento, `git switch -c` no saca la rama corta de ninguna base (le
@@ -375,7 +429,9 @@ se reemplaza por el preset (paso 8).
 
 Las secciones de `AGENTS.md` (Cambios, Criterios de aceptación, Verificación,
 Fuera de alcance), más el mapa de secciones del `CLAUDE.md` si ya existía y la
-comparación de la línea base con lo que pasaba antes de empezar.
+comparación de la línea base con lo que pasaba antes de empezar. Con squash o
+con rebase, el de la primera parte nombra el PR de formato, que se integra
+antes que nada, y dice que después se vuelve a correr `adopt` (E-43).
 
 ## Qué no hacer
 
@@ -385,5 +441,8 @@ comparación de la línea base con lo que pasaba antes de empezar.
   tiene par a salvo (E-41).
 - Aflojar al unir un preset una regla que el proyecto ya cumplía (E-30).
 - Pagar la deuda en el commit de la adopción, o integrar con algo en rojo que
-  antes estaba en verde (E-25).
+  antes estaba en verde (E-25). Con squash, la adopción y la deuda se juntan
+  al integrar el segundo PR; en la rama siguen aparte (E-43).
+- Poner en `.git-blame-ignore-revs` el SHA de un commit de la rama corta
+  cuando la integración reescribe los SHA (E-43).
 - Inventar el stack, los comandos o la estructura: se leen del repo.

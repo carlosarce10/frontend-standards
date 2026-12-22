@@ -66,7 +66,10 @@ tree, enumera lo que cambió y pregunta (`.claude/settings.json` lo pide para
   commits separados por tema. El pre-commit ({{husky y lint-staged, o
   lefthook: el que use el proyecto}}) formatea y lintea lo que entra; si falla,
   se arregla la causa. Un commit que sólo reformatea va solo, y su SHA entra en
-  `.git-blame-ignore-revs` en el commit siguiente. GitHub lee ese archivo
+  `.git-blame-ignore-revs` en el commit siguiente. Si se integra por PR con
+  squash o con rebase, ese commit va en su propio PR, y su SHA, en el
+  siguiente, leído de la rama principal después de integrar: el de la rama
+  corta no está en ella, y `git blame` no avisa. GitHub lee ese archivo
   solo; para que `git blame` lo lea en tu clon, una vez y sólo si el archivo
   existe (sin él, `git blame` falla):
   `git config blame.ignoreRevsFile .git-blame-ignore-revs`.

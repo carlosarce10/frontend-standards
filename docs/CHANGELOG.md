@@ -2,6 +2,20 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.8 · La adopción en un repo que integra con squash
+
+- `adopt` averigua la rama de integración y confirma cómo se integra en ella:
+  `detect.mjs --rama` cuenta en su historia los merges, los PR aplastados y los
+  commits directos (E-43).
+- Con squash o con rebase, la adopción va en dos PR: primero el orden de
+  imports y el formateo, y después todo lo demás, con el SHA del primero leído
+  de la rama de integración. `detect.mjs` avisa de los SHA de
+  `.git-blame-ignore-revs` que no están en ella: `git blame` los salta sin
+  avisar.
+- `ship` y la plantilla de `CLAUDE.md` dicen qué cambia con squash: el título
+  del PR es el asunto del commit, y un commit que sólo reformatea va en su
+  propio PR.
+
 ## 2026-12-22 · 0.2.7 · Las recomendadas de ESLint, en el preset de oxlint
 
 - El preset de React enciende 16 reglas que recomiendan @eslint/js,

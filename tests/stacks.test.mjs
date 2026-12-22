@@ -662,6 +662,116 @@ test('dice si no hay repo, si el repo no tiene commits o si los tiene', () => {
   assert.ok(!sinCommits(r));
 });
 
+// E-43: cómo se integra en la rama, por su historia de primer padre, y qué SHA
+// de .git-blame-ignore-revs no están en ella (git blame no avisa).
+test('dice cómo se integra en la rama y qué SHA ignorados no están en ella', () => {
+  project({ dependencies: { react: '^19.3.0' } });
+  const git = (...args) => {
+    const r = spawnSync(
+      'git',
+      [
+        '-c',
+        'user.name=prueba',
+        '-c',
+        'user.email=prueba@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd: proyecto, encoding: 'utf8' },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const commit = (message) =>
+    git('commit', '-q', '--no-verify', '--allow-empty', '-m', message);
+  const aviso = (r, re) => r.avisos.some((a) => re.test(a) && /E-43/.test(a));
+  git('init', '-q', '-b', 'main');
+  commit('feat: base');
+  const base = git('rev-parse', 'HEAD');
+  for (const n of [1, 2, 3]) commit(`feat: cambio ${n} (#${n})`);
+
+  // Sin upstream, la rama es HEAD; 3 de 4 son PR aplastados.
+  let r = detect({ proyecto });
+  assert.deepEqual(r.proyecto.integracion, {
+    rama: 'HEAD',
+    commits: 4,
+    merge: 0,
+    squash: 3,
+    directos: 1,
+    metodo: 'squash',
+  });
+  assert.ok(aviso(r, /3 de los últimos 4 commits son PR aplastados/));
+  assert.equal(r.proyecto.ignoreRevs, null);
+
+  // Con merges, ningún método pasa de la mitad hasta el quinto.
+  const merge = (n) => {
+    git('switch', '-q', '-c', `rama-${n}`);
+    commit(`feat: rama ${n}`);
+    git('switch', '-q', 'main');
+    git(
+      'merge',
+      '-q',
+      '--no-ff',
+      '--no-verify',
+      '-m',
+      `merge: rama ${n}`,
+      `rama-${n}`,
+    );
+  };
+  for (const n of [1, 2, 3, 4]) merge(n);
+  r = detect({ proyecto, rama: 'main' });
+  assert.equal(r.proyecto.integracion.rama, 'main');
+  assert.equal(r.proyecto.integracion.merge, 4);
+  assert.equal(r.proyecto.integracion.metodo, null);
+  assert.ok(aviso(r, /No sé cómo se integra en main/));
+  merge(5);
+  r = detect({ proyecto });
+  assert.equal(r.proyecto.integracion.metodo, 'merge');
+  assert.ok(!r.avisos.some((a) => /E-43/.test(a)));
+
+  // Un SHA que no está en la rama, como el de una rama que se aplastó.
+  const fuera = 'a'.repeat(40);
+  fs.writeFileSync(
+    path.join(proyecto, '.git-blame-ignore-revs'),
+    `# Formato\n${base}\n\n${fuera}\n`,
+  );
+  r = detect({ proyecto });
+  assert.deepEqual(r.proyecto.ignoreRevs, { shas: 2, fuera: [fuera] });
+  assert.ok(aviso(r, /lleva 1 SHA que no están en HEAD/));
+
+  // El de una rama corta sin integrar existe, pero no está en main; desde
+  // la rama corta, sin --rama, no se ve.
+  git('switch', '-q', '-c', 'formato');
+  commit('style: formato');
+  const corta = git('rev-parse', 'HEAD');
+  fs.writeFileSync(
+    path.join(proyecto, '.git-blame-ignore-revs'),
+    `${base}\n${corta}\n`,
+  );
+  assert.deepEqual(detect({ proyecto }).proyecto.ignoreRevs.fuera, []);
+  r = detect({ proyecto, rama: 'main' });
+  assert.deepEqual(r.proyecto.ignoreRevs, { shas: 2, fuera: [corta] });
+  git('switch', '-q', 'main');
+
+  r = detect({ proyecto, rama: 'origin/no-existe' });
+  assert.ok(aviso(r, /No encuentro la rama origin\/no-existe/));
+
+  // En un clon, sin --rama, mira la que sigue la actual.
+  const clon = path.join(TMP, 'clon-integracion');
+  const c = spawnSync('git', ['clone', '-q', proyecto, clon], {
+    encoding: 'utf8',
+  });
+  assert.equal(c.status, 0, c.stderr);
+  fs.copyFileSync(
+    path.join(proyecto, 'package.json'),
+    path.join(clon, 'package.json'),
+  );
+  r = detect({ proyecto: clon });
+  assert.equal(r.proyecto.integracion.rama, 'origin/main');
+  assert.equal(r.proyecto.integracion.metodo, 'merge');
+});
+
 test('adopt sigue las claves de E-39, E-40 y E-41', () => {
   const adopt = fs
     .readFileSync(path.join(PLUGIN, 'skills', 'adopt', 'SKILL.md'), 'utf8')
@@ -682,6 +792,48 @@ test('adopt sigue las claves de E-39, E-40 y E-41', () => {
   assert.match(
     commits,
     /\*\*Si el repo no tiene commits\*\* \(lo ve el paso 1; si `detect\.mjs` corre antes, `proyecto\.git` es `sin-commits`/,
+  );
+});
+
+// E-43: con squash o con rebase, el SHA que `git blame` ignora se lee de la
+// rama de integración después de integrar, y el formateo va en su propio PR.
+test('adopt, ship y la plantilla siguen E-43', () => {
+  const flat = (...rel) =>
+    fs.readFileSync(path.join(PLUGIN, ...rel), 'utf8').replace(/\s+/g, ' ');
+  const adopt = flat('skills', 'adopt', 'SKILL.md');
+  const paso2 = adopt.slice(
+    adopt.indexOf('2. **Qué tiene el proyecto.**'),
+    adopt.indexOf('3. **`.claude/standard.json`**'),
+  );
+  assert.match(paso2, /detect\.mjs" --rama origin\/<rama de integración>/);
+  assert.match(paso2, /`proyecto\.integracion`/);
+  const reescribe = adopt.slice(
+    adopt.indexOf('**Si la integración reescribe los SHA**'),
+    adopt.indexOf('**Si el repo no tiene commits**'),
+  );
+  assert.ok(reescribe.length > 0, 'adopt no tiene el camino de E-43');
+  // El primer PR va antes que nada de la adopción; el SHA, en el segundo.
+  assert.match(reescribe, /El primero, sólo el orden de imports y el formateo/);
+  // Al volver, reconoce que el primero ya entró y no lo rehace.
+  assert.match(
+    reescribe,
+    /pregunta si un PR de formato de esta adopción ya entró/,
+  );
+  assert.match(reescribe, /gh pr view <PR> --json mergeCommit/);
+  assert.match(reescribe, /git merge-base --is-ancestor <SHA> origin\/<rama>/);
+  // La comprobación mira la rama de integración, no la corta.
+  assert.match(reescribe, /`detect\.mjs --rama origin\/<rama>` comprueba/);
+  assert.match(reescribe, /`proyecto\.ignoreRevs\.fuera` vacío/);
+  assert.ok(
+    reescribe.indexOf('El primero') < reescribe.indexOf('El segundo PR'),
+  );
+  assert.match(
+    flat('skills', 'ship', 'SKILL.md'),
+    /Con squash, el título del PR/,
+  );
+  assert.match(
+    flat('templates', 'CLAUDE.md'),
+    /Si se integra por PR con squash o con rebase, ese commit va en su propio PR/,
   );
 });
 

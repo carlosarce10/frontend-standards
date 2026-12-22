@@ -20,24 +20,26 @@ lleva a un proyecto los cita. El formato es el de
   lista.
 - **Qué se decidió:** nada todavía.
 
-### 🟡 I-9 · `adopt` y `test-strategy` no avisan si la rama está atrás de su remoto
+### 🟡 I-9 · `test-strategy` no avisa si la rama está atrás de su remoto, ni `adopt` sin remoto
 
 - **Dónde:** `skills/adopt/SKILL.md` y `skills/test-strategy/SKILL.md`, el
   primer paso de cada una.
-- **Qué pasa y cómo se reproduce:** ninguna compara la rama con su remoto antes
-  de empezar. El clon de I-4 salió de un `main` local 249 commits atrás del
-  remoto del proyecto, y sin remoto nada lo notó: `adopt` trabajó sobre una foto
-  de siete semanas, que ya no sirve para adoptar de verdad, y `test-strategy`
-  dio por actual un CI cortado que el remoto ya había arreglado (sus otros dos
-  hallazgos se sostienen en el `main` del remoto). Con remoto pasa lo mismo si
-  nadie corre `git fetch`. Se reproduce clonando un repo local cuyo `main` está
-  atrás de `origin/main`.
-- **Qué se decidió:** nada todavía. Propuesta: en su primer paso, las dos corren
+- **Qué pasa y cómo se reproduce:** hasta la 0.2.8, ninguna comparaba la rama
+  con su remoto antes de empezar. El clon de I-4 salió de un `main` local 249
+  commits atrás del remoto del proyecto, y sin remoto nada lo notó: `adopt`
+  trabajó sobre una foto de siete semanas, que ya no sirve para adoptar de
+  verdad, y `test-strategy` dio por actual un CI cortado que el remoto ya había
+  arreglado (sus otros dos hallazgos se sostienen en el `main` del remoto). Con
+  remoto pasa lo mismo si nadie corre `git fetch`. Se reproduce clonando un repo
+  local cuyo `main` está atrás de `origin/main`.
+- **Qué se decidió:** en 0.2.8 (E-43), `adopt` corre `git fetch` en su paso 1 y
+  saca la rama corta de la de integración al día con su remoto; falta
+  `test-strategy`, y que las dos digan en el informe, sin remoto, que todo sale
+  de la copia local. Propuesta: en su primer paso, `test-strategy` corre
   `git fetch` si hay remoto y, si la rama base está atrás de la del remoto, lo
-  dicen y preguntan antes de seguir; sin remoto, el informe dice que todo sale
-  de la copia local. La rama base es la de integración del proyecto, que no
-  siempre es `main`: en el piloto React es `dev`, y su `main` lleva un mes sin
-  cambios.
+  dice y pregunta antes de seguir. La rama base es la de integración del
+  proyecto, que no siempre es `main`: en el piloto React es `dev`, y su `main`
+  lleva un mes sin cambios.
 
 ### 🟡 I-14 · El camino de un repo sin commits (E-40) no se ha visto en una sesión de `adopt`
 
@@ -91,26 +93,6 @@ lleva a un proyecto los cita. El formato es el de
   volver a correr `adopt`, que compara su configuración con el preset y
   propone lo que falta (paso 8).
 - **Qué se decidió:** nada todavía.
-
-### 🟡 I-18 · Integrar con squash pierde el commit de formato y su SHA
-
-- **Dónde:** `skills/adopt/SKILL.md` («Commits»: E-34, E-35 y E-36),
-  `skills/ship/SKILL.md` (paso 7) y la plantilla de `CLAUDE.md`.
-- **Qué pasa y cómo se reproduce:** el orden de commits de `adopt` supone que
-  los commits de la rama llegan tal cual a la de integración. Un proyecto que
-  integra por PR con squash los junta en uno: el commit de formato desaparece
-  y el SHA que `adopt` puso en `.git-blame-ignore-revs` no está en la
-  historia. `git blame` no avisa: con un SHA completo que no existe sale con 0
-  (git 2.54) y sigue mostrando el formato. También se juntan la adopción y los
-  commits de deuda que E-25 separa, y un rebase-merge cambia los SHA igual.
-  Salió en la primera adopción en un proyecto real: su sesión propuso dos PR,
-  uno sólo con el orden de imports y el formateo, que se integra primero, y
-  otro con la adopción, la deuda y el SHA del squash del primero. Ni `adopt`,
-  ni `ship`, ni la plantilla nombran el squash.
-- **Qué se decidió:** nada todavía. Opciones: que el paso 1 averigüe cómo
-  integra el repo (los ajustes del repo en GitHub, o preguntando) y, con
-  squash, parta la adopción en esos dos PR; o dejarlo como pregunta del paso 1,
-  sin camino escrito.
 
 ### 🟡 I-19 · El registro de decisiones está fijo en `docs/DECISIONS.md`
 
@@ -198,8 +180,30 @@ lleva a un proyecto los cita. El formato es el de
   autores (`git shortlog -sn`) y, con más de uno, pregunte si el equipo está
   de acuerdo, con `--scope local` y sin `enabledPlugins` hasta entonces.
 
+### 🟡 I-24 · El camino de squash (E-43) no se ha visto en una sesión de `adopt`, y sólo conoce GitHub
+
+- **Dónde:** `skills/adopt/SKILL.md` («Si la integración reescribe los SHA»)
+  y `skills/adopt/detect.mjs` (`integration`).
+- **Qué pasa y cómo se reproduce:** E-43 se probó con `detect.mjs` sobre la
+  historia de dos proyectos reales y con un squash y un rebase hechos a mano en
+  un repo de prueba; no se ha corrido `adopt` en dos vueltas, con los dos PR.
+  `detect.mjs` reconoce un PR aplastado por el `(#n)` que GitHub pone al final
+  del asunto: en otro host, un squash cuenta como directo, y si los directos
+  pasan de la mitad no hay aviso, así que sólo la confirmación del paso 2 lo
+  corrige. `gh pr view` también es de GitHub. Que, con rebase, `mergeCommit` dé
+  el último commit del PR, el de formato, no se ha visto en un PR real, y
+  `--is-ancestor` no lo distingue de los otros del PR.
+- **Qué se decidió:** nada todavía. Propuesta: verlo al terminar la primera
+  adopción real, cuyo PR de formato ya entró con squash; reconocer los asuntos
+  de squash de otro host cuando haya un proyecto ahí.
+
 ## Resueltos
 
+- I-18 · Integrar con squash perdía el commit de formato y su SHA — E-43: con
+  squash o con rebase, la adopción va en dos PR (el formateo primero) y el SHA
+  se lee de la rama de integración después de integrar; `detect.mjs` cuenta
+  cómo se integra en la rama y avisa de los SHA de `.git-blame-ignore-revs`
+  que no están en ella, 2026-12-22
 - I-13 · En un proyecto React que lintea con ESLint, ningún script corría el
   preset de oxlint — E-41: `detect.mjs` lo avisa con `linterAjeno` y `adopt`
   propone pasar a oxlint, midiendo con `eslint-coverage.mjs` lo que el preset

@@ -974,3 +974,61 @@ install` instala para el usuario si no se le da `--scope`.
   `react/unsupported-syntax`, en lo probado, salta con `eval` en un componente
   de un `.tsx` y no en un hook de un `.ts`; `no-eval`, que el preset ya traía,
   ve los dos.
+
+## E-43 · Si la integración reescribe los SHA, el formateo va en su propio PR y su SHA se lee de la rama de integración
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre I-18. El SHA que va a `.git-blame-ignore-revs`
+  se lee de la rama de integración después de integrar, nunca de la rama
+  corta. `adopt` averigua en el paso 1 la rama de integración (no siempre es
+  `main`) y en el paso 2 confirma con la persona cómo se integra en ella:
+  `detect.mjs --rama origin/<rama>` da `proyecto.integracion`, que cuenta en
+  sus últimos 40 commits de primer padre los merges, los PR aplastados de
+  GitHub (`asunto (#n)`) y los demás, y propone el método que pase de la
+  mitad; un rebase no deja rastro. Con merge o con commits directos, nada
+  cambia. Con squash o con rebase, la adopción va en dos PR: el primero, sólo
+  el orden de imports y el formateo, va antes que nada de la adopción, aunque
+  el pre-commit no formatee; `adopt` para al abrirlo y se vuelve a correr
+  cuando está integrado. El segundo lleva la adopción, la deuda, las citas,
+  el SHA del primero (de `gh pr view --json mergeCommit`, o preguntado: con
+  squash, el único commit; con rebase, el último, que es el de formato) y el
+  pre-commit nuevo. Al integrarlo, la adopción y la deuda quedan en un solo
+  commit; el PR los conserva por separado para revisarlos. `detect.mjs` da en
+  `proyecto.ignoreRevs.fuera` los SHA del archivo que no están en la rama, y
+  `adopt` lo comprueba antes de abrir el segundo PR; el CI, no.
+- **Por qué:** con squash, el commit de formato de la rama corta no llega a la
+  de integración, y `git blame` no avisa: con un SHA completo que no está en la
+  historia sale con 0 (git 2.54) y sigue dando el formato al commit del squash,
+  que es lo que hacía el orden de E-25 en un repo así. Probado en un repo de
+  prueba con `git merge --squash`: con el SHA de la rama, `git blame` da las
+  líneas al squash; con el del squash leído de la rama de integración, a su
+  commit original. En el primer proyecto real que integra con squash, el PR de
+  formato (47 archivos) entró como un commit; sin contar el lockfile,
+  `git blame` le daba 67 líneas y, ignorándolo, 3, que sí son suyas. Tiene un
+  costo: la configuración que entró con el formateo (el plugin y `importOrder`
+  en la de Prettier, su dependencia en `package.json` y un comentario de
+  `.prettierignore`) pasa, al ignorarlo, a commits anteriores que no la
+  escribieron. Con merge o con rebase, su commit (E-29) queda aparte y no se
+  ignora; con squash, `git log` la sigue encontrando, `git blame` no. Los
+  ajustes del repo en GitHub no dicen el método (ese permitía los tres); su
+  historia sí: de los 39 commits de primer padre de la rama de integración, 33
+  eran PR aplastados, 1 merge y 5 directos. El formateo va primero en los dos
+  casos porque antes de la adopción el pre-commit aún corre las reglas de antes
+  (E-35), y lo que sus linters marcan va a la lista de pendientes (E-36).
+- **Descartado:** un PR propio para la configuración del orden de imports, para
+  que `git blame` no la pierda: uno más por unas cuantas líneas que `git log`
+  encuentra. El orden de E-25 en tres PR (adopción y deuda, formateo, y el SHA):
+  uno más, para el mismo resultado. Un PR de deuda antes de la adopción, para
+  que no se junten al aplastar: más PR, y la deuda medida con reglas que aún no
+  están en la rama; un PR con sólo la adopción entraría en rojo. Leer el método
+  de los ajustes del repo con `gh api`: no lo dicen si permiten más de uno, y
+  `detect.mjs` no usa la red. Comprobar en el CI que los SHA estén en la rama:
+  un checkout de un solo commit los daría por fuera salvo con `fetch-depth: 0`.
+- **Consecuencia:** con squash o con rebase, `adopt` se corre en dos veces, y el
+  primer PR se rehace sobre la rama al día si esta se mueve antes de integrarlo.
+  La sección Git del `CLAUDE.md` dice cómo se integra, y `ship` lo lee: con
+  squash, el título del PR es el asunto del commit. Un archivo que sale de la
+  lista de pendientes va en su propio PR, y su SHA, en el siguiente. Sin
+  `--rama`, `detect.mjs` mira la rama que sigue la actual o, sin ella, `HEAD`:
+  en la rama corta, `proyecto.ignoreRevs.fuera` sólo vale con `--rama`, porque
+  la rama corta tiene sus propios SHA.

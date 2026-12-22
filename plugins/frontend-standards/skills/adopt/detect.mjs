@@ -4,12 +4,17 @@
 // dependencias y permisos que le tocan, y lo que el proyecto ya tiene (si el
 // repo tiene commits, linters, gestor de hooks de git, si su pre-commit
 // formatea, los nombres reales de sus scripts, las opciones que les faltan a
-// los de lint y si lintean con otro linter que el del stack). Un script o un
+// los de lint, si lintean con otro linter que el del stack, cómo se integra en
+// su rama y si los SHA de .git-blame-ignore-revs están en ella). Un script o un
 // permiso de una herramienta sólo sale si el proyecto la tiene o la instala la
 // adopción. `adopt` sigue esta salida en vez de suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
+//   node detect.mjs --rama origin/<rama de integración>
+//
+// Sin --rama, la rama de integración es la que sigue la rama actual (su
+// upstream) o, sin upstream, HEAD.
 //
 // Sale con 1 si el proyecto no tiene package.json.
 import { spawnSync } from 'node:child_process';
@@ -166,6 +171,74 @@ function gitState(proyecto) {
     : 'sin-commits';
 }
 
+// Cómo se integra en una rama (E-43): en sus últimos commits de primer padre,
+// los merges, los PR aplastados de GitHub («asunto (#n)») y los demás:
+// directos, o de un rebase, que no deja rastro. Un método sale si lo usa más
+// de la mitad. Y los SHA de .git-blame-ignore-revs que no están en esa rama:
+// git blame los salta sin avisar.
+const MUESTRA = 40;
+const METODO = { merge: 'merge', squash: 'squash', directos: 'directo' };
+
+function integration(proyecto, rama) {
+  const git = (...args) =>
+    spawnSync('git', args, { cwd: proyecto, encoding: 'utf8' });
+  const upstream = git(
+    'rev-parse',
+    '--abbrev-ref',
+    '--symbolic-full-name',
+    '@{upstream}',
+  );
+  const ref =
+    rama ?? ((upstream.status === 0 && upstream.stdout.trim()) || 'HEAD');
+  const integracion = {
+    rama: ref,
+    commits: 0,
+    merge: 0,
+    squash: 0,
+    directos: 0,
+    metodo: null,
+  };
+  const log = git(
+    'log',
+    '--first-parent',
+    `-n${MUESTRA}`,
+    '--format=%P%x09%s',
+    ref,
+    '--',
+  );
+  if (log.status !== 0) return { integracion, ignoreRevs: null, existe: false };
+  for (const line of log.stdout.split('\n').filter(Boolean)) {
+    const [parents, subject = ''] = line.split('\t');
+    integracion.commits++;
+    if (parents.trim().split(' ').length > 1) integracion.merge++;
+    else if (/\(#\d+\)$/.test(subject.trim())) integracion.squash++;
+    else integracion.directos++;
+  }
+  const [top] = Object.keys(METODO).sort(
+    (a, b) => integracion[b] - integracion[a],
+  );
+  if (integracion[top] * 2 > integracion.commits) {
+    integracion.metodo = METODO[top];
+  }
+
+  const file = path.join(proyecto, '.git-blame-ignore-revs');
+  let ignoreRevs = null;
+  if (fs.existsSync(file)) {
+    const shas = fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .map((line) => line.replace(/#.*/, '').trim())
+      .filter(Boolean);
+    ignoreRevs = {
+      shas: shas.length,
+      fuera: shas.filter(
+        (sha) => git('merge-base', '--is-ancestor', sha, ref).status !== 0,
+      ),
+    };
+  }
+  return { integracion, ignoreRevs, existe: true };
+}
+
 // La configuración de lefthook, en cualquiera de sus formatos de texto.
 const LEFTHOOK = [
   'lefthook.yml',
@@ -250,7 +323,11 @@ function preCommitFormats(proyecto, manifest, hooksDeGit) {
   };
 }
 
-export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
+export function detect({
+  proyecto = process.cwd(),
+  plugin = PLUGIN,
+  rama = null,
+} = {}) {
   const manifestFile = path.join(proyecto, 'package.json');
   if (!fs.existsSync(manifestFile)) {
     throw new DetectError(`${proyecto} no tiene package.json.`);
@@ -265,6 +342,31 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     avisos.push(
       'El repo no tiene commits: antes de nada va el commit de lo que dejó el generador (ver «Commits», E-40).',
     );
+  }
+  let integracion = null;
+  let ignoreRevs = null;
+  if (git === 'con-commits') {
+    const found = integration(proyecto, rama);
+    ({ integracion, ignoreRevs } = found);
+    const { rama: ref, commits, merge, squash, directos, metodo } = integracion;
+    if (!found.existe) {
+      avisos.push(
+        `No encuentro la rama ${ref}: pasa la de integración con --rama (ver «Commits», E-43).`,
+      );
+    } else if (metodo === 'squash') {
+      avisos.push(
+        `En ${ref}, ${squash} de los últimos ${commits} commits son PR aplastados: confirma que se integra con squash; así, la adopción va en dos PR (ver «Commits», E-43).`,
+      );
+    } else if (!metodo) {
+      avisos.push(
+        `No sé cómo se integra en ${ref} (de los últimos ${commits} commits, ${merge} merges, ${squash} PR aplastados y ${directos} directos): pregunta (ver «Commits», E-43).`,
+      );
+    }
+    if (ignoreRevs?.fuera.length) {
+      avisos.push(
+        `.git-blame-ignore-revs lleva ${ignoreRevs.fuera.length} SHA que no están en ${ref}. Si son de una rama que se integra con squash o con rebase, no van a estar nunca, y git blame los salta sin avisar: léelos de la rama después de integrar (E-43).`,
+      );
+    }
   }
 
   const candidatos = stacks(plugin).filter((s) =>
@@ -432,6 +534,8 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
       opcionesQueFaltan,
       linterAjeno,
       formatea,
+      integracion,
+      ignoreRevs,
     },
     avisos,
   };
@@ -536,16 +640,20 @@ function resolveScripts({ scripts, verify }, tools, projectScripts, found) {
 function main() {
   const args = process.argv.slice(2);
   let proyecto = process.cwd();
+  let rama = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--proyecto' && args[i + 1])
       proyecto = path.resolve(args[++i]);
+    else if (args[i] === '--rama' && args[i + 1]) rama = args[++i];
     else {
       process.stderr.write(`Opción desconocida: ${args[i]}\n`);
       process.exit(1);
     }
   }
   try {
-    process.stdout.write(`${JSON.stringify(detect({ proyecto }), null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify(detect({ proyecto, rama }), null, 2)}\n`,
+    );
   } catch (error) {
     if (!(error instanceof DetectError) && !(error instanceof SyntaxError)) {
       throw error;

@@ -34,7 +34,12 @@ choca con ellas, gana el `CLAUDE.md`.
    (`gh run list`, `gh run watch`) y no sigas en rojo: lee el log, arregla y
    vuelve al paso 2.
 7. **Integrar**, si la persona lo pidió. Si el proyecto integra por PR (lo dice
-   su `CLAUDE.md`), abre el PR con `gh pr create` y para ahí. Si no:
+   su `CLAUDE.md`), abre el PR con `gh pr create` y para ahí. Con squash, el
+   título del PR es el asunto del commit que queda en la principal: va en
+   Conventional Commits, como un commit. Un commit que sólo reformatea va en su
+   propio PR, y su SHA entra en `.git-blame-ignore-revs` en el siguiente,
+   leído de la principal después de integrar: el de la rama no está en ella
+   (E-43). Si no:
    - `git fetch` y, en la principal, `git merge --ff-only origin/<principal>`;
    - revisa lo que entró en la principal desde que saliste: archivos tocados
      por los dos lados y código que choque con las reglas;

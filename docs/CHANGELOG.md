@@ -2,6 +2,20 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-22 · 0.2.5 · Los scripts de lint con sus opciones y los repos sin commits
+
+- `detect.mjs` da en `proyecto.opcionesQueFaltan` las opciones del hook de
+  cierre que le faltan a un script de lint o de estilos que ya existe (oxlint
+  sin `--type-aware` o sin `--deny-warnings`, ESLint o Stylelint sin
+  `--max-warnings 0`) y lo avisa; `adopt` propone añadirlas (E-39).
+- Un repo sin commits empieza con un commit de lo que dejó el generador:
+  `detect.mjs` lo dice en `proyecto.git`, y desde ese commit la adopción sigue
+  su orden de siempre. La configuración del linter que dejó el generador se
+  reemplaza por el preset (E-40).
+- El preset de Stylelint apaga `custom-property-empty-line-before`, como las
+  demás reglas de líneas en blanco. Un proyecto que ya lo copió lo cambia a
+  mano: desde que se copia, el preset es suyo.
+
 ## 2026-12-21 · 0.2.4 · La estrategia de pruebas
 
 - `docs/TESTING.md` llega con los registros: el contexto, un diagnóstico de 16

@@ -235,7 +235,13 @@ test('detecta un proyecto Vue con Vuetify, TypeScript, Playwright y husky', () =
     e2e: [],
     muerto: [],
   });
-  assert.deepEqual(r.avisos, []);
+  // El lint ya falla con un aviso; el de estilos, no (E-39).
+  assert.deepEqual(r.proyecto.opcionesQueFaltan, {
+    'lint:styles': ['--max-warnings 0'],
+  });
+  assert.equal(r.avisos.length, 1);
+  assert.match(r.avisos[0], /lint:styles no pasa --max-warnings 0 .*E-39/);
+  assert.equal(r.proyecto.git, 'sin-repo');
 });
 
 test('scripts con otros nombres: verify y los permisos usan los del proyecto', () => {
@@ -449,6 +455,151 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
   // `lint:css` ya hace lo de `lint:styles`: no se repite con otro nombre.
   assert.ok(!('lint:styles' in r.paquete.scripts));
   assert.match(r.paquete.scripts.verify, /npm run lint && npm run lint:css &&/);
+  // `lint` sólo llama a otros: no le falta nada. `lint:js` lleva las dos.
+  assert.deepEqual(r.proyecto.opcionesQueFaltan, {
+    'lint:css': ['--max-warnings 0'],
+  });
+});
+
+// E-39: un script que ya existe corre su linter con las opciones del hook de
+// cierre, o `verify` y el CI dejan pasar lo que el hook bloquea.
+test('el lint que trae create-vite sale con las opciones que le faltan', () => {
+  // La plantilla react-ts de create-vite 9.4.2.
+  project(
+    {
+      scripts: {
+        dev: 'vite',
+        build: 'tsc -b && vite build',
+        lint: 'oxlint',
+        preview: 'vite preview',
+      },
+      dependencies: { react: '^19.3.1', 'react-dom': '^19.3.1' },
+      devDependencies: {
+        oxlint: '^1.98.0',
+        typescript: '~7.1.2',
+        vite: '^8.4.5',
+      },
+    },
+    { '.oxlintrc.json': '{ "plugins": ["react", "typescript", "oxc"] }' },
+  );
+  const r = detect({ proyecto });
+  // oxlint-tsgolint lo instala la adopción: también hace falta --type-aware.
+  assert.deepEqual(r.proyecto.opcionesQueFaltan, {
+    lint: ['--type-aware', '--deny-warnings'],
+  });
+  assert.ok(
+    r.avisos.some((a) =>
+      /^El script lint no pasa --type-aware ni --deny-warnings .*E-39/.test(a),
+    ),
+  );
+  // No se propone otro `lint`: las opciones van al del proyecto.
+  assert.ok(!('lint' in r.paquete.scripts));
+  assert.match(r.paquete.scripts.verify, /npm run lint &&/);
+});
+
+test('las opciones valen con =0, en la configuración de oxlint y por tramos', () => {
+  project(
+    {
+      scripts: {
+        lint: 'oxlint --max-warnings=0',
+        'lint:styles': 'stylelint "src/**/*.scss" --mw 0',
+        'lint:all': 'eslint . --max-warnings 0 && stylelint "**/*.css"',
+      },
+      dependencies: { react: '^19.3.0' },
+    },
+    { '.oxlintrc.json': '{ "options": { "typeAware": true } }' },
+  );
+  const r = detect({ proyecto });
+  // `lint:all` corre los dos linters: sólo al de estilos le falta.
+  assert.deepEqual(r.proyecto.opcionesQueFaltan, {
+    'lint:all': ['--max-warnings 0'],
+  });
+  assert.equal(r.avisos.filter((a) => /E-39/.test(a)).length, 1);
+});
+
+test('sin oxlint-tsgolint, oxlint no pide --type-aware', () => {
+  // Sin stack, la adopción no instala oxlint-tsgolint.
+  project({
+    scripts: { lint: 'oxlint' },
+    devDependencies: { oxlint: '^1.98.0' },
+  });
+  assert.deepEqual(detect({ proyecto }).proyecto.opcionesQueFaltan, {
+    lint: ['--deny-warnings'],
+  });
+});
+
+// Las opciones de detect.mjs se mantienen a mano (E-39): los scripts que
+// propone cada stack no pueden quedarse cortos con ellas.
+test('a los scripts de lint de cada stack no les falta ninguna opción', () => {
+  for (const stack of stacks()) {
+    proyecto = fs.mkdtempSync(path.join(TMP, `${stack.stack}-`));
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(stack.dir, stack.scripts), 'utf8'),
+    );
+    const scripts = Object.fromEntries(
+      Object.entries(pkg.scripts).filter(([name]) => /^lint/.test(name)),
+    );
+    const deps = pkg.devDependencies.map((d) => d.match(/^@?[^@\s]+/)[0]);
+    project({
+      scripts,
+      dependencies: { [stack.detecta[0]]: '*' },
+      devDependencies: Object.fromEntries(deps.map((d) => [d, '*'])),
+    });
+    const r = detect({ proyecto });
+    assert.equal(r.stack, stack.stack);
+    assert.ok(Object.keys(scripts).length >= 2, stack.stack);
+    assert.deepEqual(r.proyecto.opcionesQueFaltan, {}, stack.stack);
+  }
+});
+
+// E-40: un repo sin commits empieza con el commit de lo que dejó el generador.
+test('dice si no hay repo, si el repo no tiene commits o si los tiene', () => {
+  project({ dependencies: { react: '^19.3.0' } });
+  const git = (...args) => {
+    const r = spawnSync(
+      'git',
+      [
+        '-c',
+        'user.name=prueba',
+        '-c',
+        'user.email=prueba@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd: proyecto, encoding: 'utf8' },
+    );
+    assert.equal(r.status, 0, r.stderr);
+  };
+  const sinCommits = (r) =>
+    r.avisos.some((a) => /no tiene commits.*E-40/.test(a));
+  let r = detect({ proyecto });
+  assert.equal(r.proyecto.git, 'sin-repo');
+  assert.ok(!sinCommits(r));
+  git('init', '-q');
+  r = detect({ proyecto });
+  assert.equal(r.proyecto.git, 'sin-commits');
+  assert.ok(sinCommits(r), 'avisa');
+  git('commit', '-q', '--no-verify', '--allow-empty', '-m', 'base');
+  r = detect({ proyecto });
+  assert.equal(r.proyecto.git, 'con-commits');
+  assert.ok(!sinCommits(r));
+});
+
+test('adopt sigue las claves de E-39 y E-40', () => {
+  const adopt = fs
+    .readFileSync(path.join(PLUGIN, 'skills', 'adopt', 'SKILL.md'), 'utf8')
+    .replace(/\s+/g, ' ');
+  const lint = adopt.slice(adopt.indexOf('8. **Lint.**'), adopt.indexOf('9. '));
+  assert.match(lint, /`proyecto\.opcionesQueFaltan`/);
+  const commits = adopt.slice(
+    adopt.indexOf('## Commits'),
+    adopt.indexOf('## Reporte'),
+  );
+  assert.match(
+    commits,
+    /\*\*Si el repo no tiene commits\*\* \(lo ve el paso 1; si `detect\.mjs` corre antes, `proyecto\.git` es `sin-commits`/,
+  );
 });
 
 test('sin Playwright ni Vitest, ni sus scripts, ni sus pasos de verify, ni sus permisos', () => {

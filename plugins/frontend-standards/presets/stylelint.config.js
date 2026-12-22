@@ -171,6 +171,7 @@ export function stylelintConfig(config) {
       'declaration-empty-line-before': null,
       'comment-empty-line-before': null,
       'at-rule-empty-line-before': null,
+      'custom-property-empty-line-before': null,
       'scss/double-slash-comment-empty-line-before': null,
       'scss/dollar-variable-empty-line-before': null,
       'color-hex-length': null,

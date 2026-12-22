@@ -811,3 +811,73 @@ install` instala para el usuario si no se le da `--scope`.
 - **Consecuencia:** una prueba de Vue que hoy simula `http` con `vi.mock` pasa
   a contradecir su rule; `/frontend-standards:test-strategy` la encuentra en
   P7. `sync-rules` lleva el cambio a los proyectos.
+
+## E-39 · Un script de lint que ya existe lleva las opciones del hook de cierre
+
+- **Fecha:** 2026-12-22
+- **Decisión:** de Carlos, sobre I-10. `detect.mjs` lee los scripts de lint y
+  de estilos que el proyecto ya tiene, tramo por tramo (`a && b`), y da en
+  `proyecto.opcionesQueFaltan` las opciones con que el hook de cierre corre su
+  linter y que les faltan: oxlint con `--type-aware` (si el proyecto tiene o
+  instala oxlint-tsgolint) y `--deny-warnings`; ESLint y Stylelint con
+  `--max-warnings 0`. Valen también `--max-warnings=0` y, en oxlint,
+  `typeAware`, `denyWarnings` o `maxWarnings: 0` en las `options` de su
+  configuración. Cada script con faltas sale en `avisos`, y `adopt` (paso 8)
+  propone añadirlas, con confirmación; lo que salga con ellas es deuda nueva.
+- **Por qué:** un script del paquete no se propone si el proyecto ya tiene uno
+  que hace lo mismo, y eso se decidía por el nombre o por la herramienta.
+  create-vite 9.4.2 trae `"lint": "oxlint"`: en un proyecto React recién
+  creado, `verify` y el CI corrían oxlint sin las reglas que piden tipos y sin
+  fallar por un aviso, mientras el hook de cierre, que pasa las dos opciones,
+  bloqueaba en la sesión esos mismos hallazgos. Nada lo avisaba, y la línea
+  base (paso 10) lo daba por verde.
+- **Descartado:** reemplazar el script del proyecto por el del paquete: puede
+  llevar rutas u opciones que son suyas. Poner `typeAware` y `denyWarnings` en
+  el preset de oxlint: sólo cubre oxlint, no llega a un proyecto con
+  configuración propia, y el pre-commit, que hoy corre oxlint sin
+  `--type-aware`, pasaría a correr las reglas con tipos. E-28 descartó leer en
+  `detect.mjs` lo que corren los hooks propios, que son programas; un script de
+  `package.json` es una línea de comando y sí se lee.
+- **Consecuencia:** un script que sólo llama a otros (`npm run lint:js`) no se
+  mira: se mira el que corre el linter. Un linter que se llama desde un
+  programa propio (`node scripts/lint.mjs`) no se ve. Las opciones de
+  `detect.mjs` y las de `hooks/verify.mjs` se mantienen a mano: si cambian las
+  del hook, cambian las dos. Un proyecto React que lintea con ESLint no corre
+  el preset de oxlint en ningún script (ISSUES → I-13).
+
+## E-40 · Un repo sin commits empieza con el commit de lo que dejó el generador
+
+- **Fecha:** 2026-12-22
+- **Decisión:** sobre I-12. El paso 1 de `adopt` lo ve con
+  `git rev-parse --verify -q HEAD`; `detect.mjs` lo da en `proyecto.git`
+  (`sin-repo`, `sin-commits` o `con-commits`) y, sin commits, lo avisa, por si
+  corre antes. Entonces, antes de escribir nada de la adopción, `adopt`
+  propone un primer commit en la rama
+  principal con lo que dejó el generador, tal cual, tras enseñar lo que entra
+  y comprobar que el `.gitignore` deja fuera `node_modules`, la salida del
+  build y los `.env`. Desde ahí sigue el orden de siempre (E-25): la rama corta
+  sale de ese commit. La configuración del linter que dejó el generador se
+  reemplaza por el preset, con confirmación y sin aflojar (E-30), en vez de
+  proponer las reglas del preset una por una: el paso 1 recuerda que el repo
+  empezó sin commits, porque después del commit base `detect.mjs` ya no lo ve.
+- **Por qué:** sin `HEAD`, el árbol nunca sale limpio, `git switch -c` le
+  cambia el nombre a la rama sin commits en vez de sacar otra de ella, y la
+  recuperación del commit 5 (`git restore --source=HEAD`,
+  `git reset --soft HEAD~1`, `git diff --quiet <árbol> HEAD`) sale con 128.
+  Con el commit base, en una copia de la plantilla react-ts de create-vite
+  9.4.2, los cuatro comandos salieron con 0 y `main` siguió en su sitio. La
+  configuración de oxlint de esa plantilla trae dos reglas, y el preset ya
+  tiene las dos (una, más estricta).
+- **Descartado:** lo que proponía I-12, dos commits en la rama principal (el
+  generador y la adopción entera, con el pre-commit y el formato): la
+  plantilla ya trae deuda con los presets (con oxlint, un error y un aviso en
+  `App.tsx`; con Stylelint, 48 hallazgos en `index.css` y `App.css`, con
+  `CONFIG.bemit` apagado como lo da `detect.mjs`), y meterla
+  en el commit de la adopción va contra E-25 o deja `verify` en rojo. Hacer el
+  commit base sin confirmación: decide qué entra en el historial.
+- **Consecuencia:** si la plantilla ya cumple el formato, no hay commit 5 ni
+  `.git-blame-ignore-revs`: en la de Vite, con el estilo que saca
+  `prettier-style.mjs`, no cambia ninguno de sus 13 archivos (sin contar el
+  orden de imports, que va en su commit). El `.gitignore` de Vite no deja fuera
+  `.env`, sólo `*.local`: `adopt` lo dice antes del commit base. No se ha
+  visto en una sesión de `adopt` (ISSUES → I-14).

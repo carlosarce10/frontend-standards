@@ -252,6 +252,31 @@ test(
   },
 );
 
+// Las líneas en blanco son cosa de Prettier: una regla que las pide o las
+// prohíbe choca con una hoja que Prettier da por buena.
+test(
+  'Stylelint: ninguna regla de líneas en blanco que Prettier no resuelva',
+  needsDeps,
+  async () => {
+    const stylelint = (await import('stylelint')).default;
+    for (const rel of [
+      `${STYLES}/components/_card.scss`,
+      'src/modules/orders/pages/OrdersPage.vue',
+    ]) {
+      const { rules } = await stylelint.resolveConfig(path.join(WORK, rel), {
+        cwd: WORK,
+        configFile: path.join(WORK, 'stylelint.config.js'),
+      });
+      const on = Object.entries(rules)
+        .filter(([rule]) => rule.endsWith('-empty-line-before'))
+        .filter(([, value]) => value !== null && value?.[0] !== null)
+        .map(([rule]) => rule);
+      // Prettier escribe `} @else {` en una línea: ésta no llega a saltar.
+      assert.deepEqual(on, ['scss/at-else-empty-line-before'], rel);
+    }
+  },
+);
+
 test(
   'Stylelint: un calc() sin token y una sombra que no es anillo siguen fuera',
   needsDeps,

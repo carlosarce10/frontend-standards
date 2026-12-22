@@ -1,8 +1,10 @@
 // Valores que salen de un token: un calc() o un clamp() que parte de uno, y el
-// anillo de foco por dentro del borde.
+// anillo de foco por dentro del borde. Una propiedad propia puede ir pegada a
+// una declaración: las líneas en blanco son cosa de Prettier.
 .c-chip {
   border-radius: calc(var(--radius-md) - 2px);
   font-size: clamp(var(--font-size-sm), 2vw, var(--font-size-md));
+  --c-chip-gap: var(--space-2);
 }
 
 .c-chip:focus-visible {

@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // Lee un proyecto y dice qué toma del plugin: su stack (un paquete de
 // stacks/), los conjuntos de rules, la configuración de Stylelint, los scripts,
-// dependencias y permisos que le tocan, y lo que el proyecto ya tiene (linters,
-// gestor de hooks de git, si su pre-commit formatea y los nombres reales de sus
-// scripts). Un script o un permiso de una herramienta sólo sale si el proyecto
-// la tiene o la instala la adopción. `adopt` sigue esta salida en vez de
+// dependencias y permisos que le tocan, y lo que el proyecto ya tiene (si el
+// repo tiene commits, linters, gestor de hooks de git, si su pre-commit
+// formatea, los nombres reales de sus scripts y las opciones que les faltan a
+// los de lint). Un script o un permiso de una herramienta sólo sale si el
+// proyecto la tiene o la instala la adopción. `adopt` sigue esta salida en vez de
 // suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
 //
 // Sale con 1 si el proyecto no tiene package.json.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +90,75 @@ function isCheck(kind, name, command) {
   if (/\b(?:build|watch|dev)\b/.test(name)) return false;
   if (/--(?:watch|fix|write)\b/.test(command)) return false;
   return kind !== 'tipos' || !/(?<!-)\bbuild\b/.test(command);
+}
+
+// Las opciones con que el hook de cierre corre cada linter (E-28): un script
+// de lint o de estilos que ya existe las lleva también, o `verify` y el CI
+// dejan pasar lo que el hook bloquea (E-39). `si`: sólo si el proyecto tiene o
+// instala ese paquete. `config`: la misma opción en la configuración de
+// oxlint (`options`, en JSON o en `oxlint.config.ts`), que también vale.
+const MAX_WARNINGS_0 = /\s--max-warnings[=\s]+0(?!\S)/;
+const OPCIONES = [
+  {
+    tool: /\boxlint\b/,
+    opciones: [
+      {
+        flag: '--type-aware',
+        si: 'oxlint-tsgolint',
+        ok: /\s--type-aware\b/,
+        config: /\btypeAware["']?\s*:\s*true\b/,
+      },
+      {
+        flag: '--deny-warnings',
+        ok: /\s--deny-warnings\b|\s--max-warnings[=\s]+0(?!\S)/,
+        config: /\b(?:denyWarnings["']?\s*:\s*true|maxWarnings["']?\s*:\s*0)\b/,
+      },
+    ],
+  },
+  {
+    tool: /\beslint\b/,
+    opciones: [{ flag: '--max-warnings 0', ok: MAX_WARNINGS_0 }],
+  },
+  {
+    tool: /\bstylelint\b/,
+    opciones: [
+      { flag: '--max-warnings 0', ok: /\s--(?:max-warnings|mw)[=\s]+0(?!\S)/ },
+    ],
+  },
+];
+
+/**
+ * Las opciones de `OPCIONES` que le faltan a un comando, mirando cada tramo
+ * por separado (`a && b`): un script que sólo llama a otros no corre ningún
+ * linter y no le falta nada.
+ */
+function missingOptions(command, tools, configs) {
+  const missing = [];
+  for (const segment of command.split(/&&|\|\||[;|]/)) {
+    for (const { tool, opciones } of OPCIONES) {
+      if (!tool.test(segment)) continue;
+      for (const { flag, si, ok, config } of opciones) {
+        if (si && !tools.has(si)) continue;
+        if (ok.test(` ${segment} `)) continue;
+        if (config && configs.some((text) => config.test(text))) continue;
+        if (!missing.includes(flag)) missing.push(flag);
+      }
+    }
+  }
+  return missing;
+}
+
+/**
+ * Si la carpeta está en un repo git y si ese repo tiene commits:
+ * `sin-repo`, `sin-commits` o `con-commits`. Sin git instalado, `sin-repo`.
+ */
+function gitState(proyecto) {
+  const git = (...args) =>
+    spawnSync('git', args, { cwd: proyecto, stdio: 'ignore' }).status === 0;
+  if (!git('rev-parse', '--is-inside-work-tree')) return 'sin-repo';
+  return git('rev-parse', '--verify', '--quiet', 'HEAD')
+    ? 'con-commits'
+    : 'sin-commits';
 }
 
 // La configuración de lefthook, en cualquiera de sus formatos de texto.
@@ -184,6 +255,12 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),
   );
   const avisos = [];
+  const git = gitState(proyecto);
+  if (git === 'sin-commits') {
+    avisos.push(
+      'El repo no tiene commits: antes de nada va el commit de lo que dejó el generador (ver «Commits», E-40).',
+    );
+  }
 
   const candidatos = stacks(plugin).filter((s) =>
     s.detecta.some((d) => deps.has(d)),
@@ -254,6 +331,21 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     ));
   }
 
+  // Los scripts de lint y de estilos que ya existen, con las opciones que les
+  // faltan (E-39).
+  const oxlintConfig = lint.oxlint
+    ? [fs.readFileSync(path.join(proyecto, lint.oxlint), 'utf8')]
+    : [];
+  const opcionesQueFaltan = {};
+  for (const name of new Set([...scripts.lint, ...scripts.estilos])) {
+    const missing = missingOptions(projectScripts[name], tools, oxlintConfig);
+    if (!missing.length) continue;
+    opcionesQueFaltan[name] = missing;
+    avisos.push(
+      `El script ${name} no pasa ${missing.join(' ni ')} a su linter, y el hook de cierre sí: \`verify\` y el CI dejarían pasar lo que el hook bloquea. Propón añadirlas (paso 8, E-39).`,
+    );
+  }
+
   const permisos = { allow: [...(stack?.permisos ?? [])], deny: [] };
   for (const [tool, { allow = [], deny = [] }] of Object.entries(PERMISOS)) {
     if (!tools.has(tool)) continue;
@@ -291,10 +383,12 @@ export function detect({ proyecto = process.cwd(), plugin = PLUGIN } = {}) {
     paquete,
     permisos,
     proyecto: {
+      git,
       lint,
       hooksDeGit,
       preCommitFormatea: preCommit.formatea,
       scripts,
+      opcionesQueFaltan,
       formatea,
     },
     avisos,

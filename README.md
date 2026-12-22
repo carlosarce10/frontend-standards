@@ -52,7 +52,8 @@ El núcleo (rules, skills, hooks, plantillas y los presets de Stylelint y de
 orden de imports) no depende
 de ningún framework. Lo que sí depende de uno vive en `stacks/<stack>/`, y `adopt`
 corre `detect.mjs` para saber qué stack es el proyecto, qué conjuntos lleva y
-qué tiene ya (linters, gestor de hooks de git y los nombres de sus scripts). En
+qué tiene ya (si el repo tiene commits, linters, gestor de hooks de git, los
+nombres de sus scripts y las opciones que les faltan a los de lint). En
 un proyecto sin Prettier, `prettier-style.mjs` saca su configuración del estilo
 que ya tiene el código (E-27).
 

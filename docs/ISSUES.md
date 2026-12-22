@@ -39,73 +39,52 @@ lleva a un proyecto los cita. El formato es el de
   siempre es `main`: en el piloto React es `dev`, y su `main` lleva un mes sin
   cambios.
 
-### 🟡 I-10 · `detect.mjs` da por buena una comprobación que ya existe, aunque corra con menos opciones
+### 🟡 I-13 · En un proyecto React que lintea con ESLint, ningún script corre el preset de oxlint
 
 - **Dónde:** `skills/adopt/detect.mjs`, `resolveScripts`, y
-  `skills/adopt/SKILL.md`, paso 8 (los scripts).
-- **Qué pasa y cómo se reproduce:** un script del paquete no se propone si el
-  proyecto ya tiene otro con ese nombre o que corre la misma herramienta, y no
-  se miran sus opciones. create-vite 9.4.2 (plantilla `react-ts`) trae
-  `"lint": "oxlint"`: con ese `package.json`, `detect.mjs` no propone `lint`,
-  arma `verify` con `npm run lint` y deja `avisos` vacío. Así se pierden
-  `--type-aware` y `--deny-warnings` sin que nada lo diga: ni en `verify` ni en
-  el CI corren las reglas del preset que piden tipos, y un aviso no falla. El
-  paso 10 no lo ve, porque con menos reglas el `lint` sale en verde. El hook de
-  cierre (`hooks/verify.mjs`) sí pasa las dos opciones: bloquea en la sesión lo
-  que `verify` deja pasar. Por el código, lo mismo pasa con un `lint:styles` o
-  un ESLint sin `--max-warnings 0`.
-- **Qué se decidió:** nada todavía; en el proyecto donde salió se arregló a
-  mano. Propuesta: `detect.mjs` busca en el script del proyecto las opciones
-  que el paso 12 ya pide a los hooks propios (E-28): oxlint con `--type-aware`
-  y `--deny-warnings`, ESLint y Stylelint con `--max-warnings 0`. Si falta
-  alguna, lo dice en `avisos` y `adopt` propone añadirla, con confirmación.
+  `skills/adopt/SKILL.md`, paso 8.
+- **Qué pasa y cómo se reproduce:** con `"lint": "eslint ."` y
+  `eslint.config.js`, `detect.mjs` copia el preset de oxlint
+  (`.oxlintrc.json`), instala oxlint y oxlint-tsgolint, no propone `lint`
+  porque el proyecto ya tiene uno que lintea y arma `verify` con ese
+  `npm run lint`, que corre ESLint; `avisos` sale vacío. El hook de cierre
+  corre oxlint con el preset sobre lo que se edita, pero `verify` y el CI no
+  lo corren nunca. Por el código, al revés pasa lo mismo: un proyecto Vue que
+  lintea con oxlint no correría el preset de ESLint.
+- **Qué se decidió:** nada todavía. Hay que elegir entre proponer el paso a
+  oxlint (y qué hacer con las reglas de ESLint que no tienen par) o dejar los
+  dos linters, con un script para cada uno.
 
-### 🟡 I-11 · El preset de Stylelint deja encendida `custom-property-empty-line-before`
+### 🟡 I-14 · El camino de un repo sin commits (E-40) no se ha visto en una sesión de `adopt`
 
-- **Dónde:** `presets/stylelint.config.js`, el bloque «Apagadas: cosmética que
-  no dice nada de diseño».
-- **Qué pasa y cómo se reproduce:** el bloque apaga las reglas de líneas en
-  blanco de stylelint-config-standard y de la de SCSS, porque el formato es
-  cosa de Prettier, pero se deja ésta, que viene de stylelint-config-standard.
-  Con Stylelint 18.2, una hoja que Prettier da por buena falla dos veces:
-  «Expected no empty line before custom property» en la línea en blanco que
-  separa dos grupos de tokens en `:root`, y «Expected empty line before custom
-  property» en una propiedad propia que sigue a una declaración. El
-  `stylelint --fix` del pre-commit borra la línea que separa los grupos. En la
-  configuración resuelta no queda encendida ninguna otra regla de líneas en
-  blanco que pueda saltar (`scss/at-else-empty-line-before` no salta, porque
-  Prettier deja `} @else {` en una línea).
-- **Qué se decidió:** nada todavía. Propuesta: apagarla con las demás, más una
-  prueba que falle si queda encendida otra `*-empty-line-before` que no sea
-  `scss/at-else-empty-line-before`. Un proyecto que ya copió el preset no
-  recibe el cambio: desde que se copia, el preset es del proyecto.
-
-### 🟡 I-12 · `adopt` no tiene camino para un repo sin commits
-
-- **Dónde:** `skills/adopt/SKILL.md`, el paso 1 y «Commits».
-- **Qué pasa y cómo se reproduce:** la descripción de la skill promete «un
-  repo, nuevo o existente» y «preparar un repo nuevo», pero sus pasos dan por
-  hecho que el repo tiene historia y deuda. Se reproduce con `git init` en un
-  proyecto recién creado con create-vite:
-  - Sin `HEAD`, todo el proyecto está sin seguimiento y el árbol nunca sale
-    limpio (paso 1). `git switch -c` no saca la rama corta de ninguna base: le
-    cambia el nombre a la rama sin commits, y `main` desaparece. La
-    recuperación del commit 5 (`git restore --source=HEAD`,
-    `git reset --soft HEAD~1`, `git diff --quiet <árbol> HEAD`) sale con 128.
-  - Sin deuda, los commits 2, 3 y 5 y el del SHA quedan vacíos,
-    `.git-blame-ignore-revs` no tiene nada que ignorar y el pre-commit no tiene
-    por qué esperar al final. Y el commit 1 («ni código fuente») no dice dónde
-    va el código que dejó el generador.
-  - Los hooks sí aguantan: sin `HEAD`, el de formato trata cada archivo como
-    nuevo.
-- **Qué se decidió:** nada todavía. Propuesta: `detect.mjs` dice si el repo no
-  tiene commits, y entonces `adopt` hace dos commits en la rama principal, sin
-  rama corta: el proyecto tal como lo dejó el generador, para que la adopción
-  se revise como diferencia, y la adopción entera, con el pre-commit y el
-  formato, sin `.git-blame-ignore-revs`.
+- **Dónde:** `skills/adopt/SKILL.md`, el paso 1 y «Commits», «Si el repo no
+  tiene commits».
+- **Qué pasa y cómo se reproduce:** se probó a mano en una copia de la
+  plantilla react-ts de create-vite 9.4.2: `detect.mjs` avisa, el commit base
+  deja el árbol limpio, la rama corta sale de él y la recuperación del commit 5
+  funciona. No se ha corrido `adopt` entera sobre un repo recién creado, ni se
+  ha pagado por ese camino la deuda de la plantilla (un error y un aviso de
+  oxlint, 48 hallazgos de Stylelint), ni se ha visto reemplazar la
+  configuración del linter que dejó el generador.
+- **Qué se decidió:** nada todavía.
 
 ## Resueltos
 
+- I-12 · `adopt` no tenía camino para un repo sin commits — E-40: antes de la
+  adopción, un commit con lo que dejó el generador, y desde ahí el orden de
+  siempre. No se hizo lo propuesto (la adopción entera en un commit): la
+  plantilla de Vite ya trae deuda con los presets, y E-25 no deja pagarla en
+  el commit de la adopción. Lo de los commits vacíos no era un hueco: el 2, el
+  3, el 5 y el del SHA ya dependían de que hubiera algo que hacer. Lo no visto
+  pasa a I-14, 2026-12-22
+- I-11 · El preset de Stylelint dejaba encendida
+  `custom-property-empty-line-before` — apagada con las demás reglas de líneas
+  en blanco; una prueba falla si queda encendida otra que Prettier no resuelva,
+  2026-12-22
+- I-10 · `detect.mjs` daba por buena una comprobación que ya existía, aunque
+  corriera con menos opciones — E-39: `proyecto.opcionesQueFaltan` y su aviso,
+  y `adopt` propone añadirlas (paso 8). Lo de un proyecto React con ESLint pasa
+  a I-13, 2026-12-22
 - I-4 · `adopt` no se había vuelto a correr entera desde E-29 — corrida
   completa de 0.2.3 en un clon del piloto Vue, sin asesor: 16.03 USD en 5
   turnos. Hizo los tres commits de formato antes de la adopción (E-35), pasó

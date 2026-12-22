@@ -29,7 +29,10 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
 ## Pasos
 
 1. **Punto de partida.** Raíz de un repo git con el árbol limpio; si no lo está,
-   pregunta. Si ya existe `.claude/standard.json` con
+   pregunta. Un repo sin commits (`git rev-parse --verify -q HEAD` no da nada)
+   nunca sale limpio: antes de seguir, el commit base (ver «Commits», «Si el
+   repo no tiene commits»), y recuerda que el repo empezó así para el paso 8.
+   Si ya existe `.claude/standard.json` con
    `"estandar": "frontend-standards"`, el repo ya adoptó el estándar: usa
    `/frontend-standards:sync-rules`. Si existe sin esa marca, el repo sigue otro
    estándar: para y dilo. No se adopta encima de otro.
@@ -95,8 +98,11 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      avisos y HTTP); en oxlint, `ignorePatterns` (lo generado) y un `override`
      por carpeta con lo que no puede importar, según el mapa de `CLAUDE.md`.
      Con una propia, compárala con el preset y propón cada regla que falte,
-     una por una; no la reemplaces. Si `copia` está vacío, el stack aún no
-     trae preset: se queda la del proyecto.
+     una por una; no la reemplaces. La excepción es un repo que empezó sin
+     commits (paso 1): la configuración que lleva el commit base es la del
+     generador, y con confirmación la reemplaza el preset (E-40); la unión
+     tampoco afloja. Si `copia` está vacío, el stack aún no trae preset: se
+     queda la del proyecto.
    - **Una unión no afloja** (E-30). Antes de unir, guarda fuera del repo
      `npx eslint --print-config <archivo>` (o `npx oxlint --print-config`) de
      un archivo de cada tipo: un componente, un `.ts`, una prueba y una
@@ -173,6 +179,13 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      por `test`, `lint:css` por `lint:styles`), y los de herramientas que no
      tiene (sin Playwright, `test:e2e`), y armó `verify` con los nombres
      reales.
+   - Un script de lint o de estilos que ya existe corre su linter con las
+     opciones del hook de cierre, o `verify` y el CI dejan pasar lo que el hook
+     bloquea (E-39). Las que le faltan salen en `proyecto.opcionesQueFaltan`,
+     por script (oxlint con `--type-aware` y `--deny-warnings`; ESLint y
+     Stylelint con `--max-warnings 0`): propón añadírselas, con confirmación.
+     Lo que salga con ellas es deuda nueva, como la de una regla nueva (paso
+     10). Si la persona no las quiere, dilo en el reporte.
    - El pre-commit (`paquete.preCommit`: `prepare`, `lint-staged` y las
      `dependencias` que lo corren) no entra con los scripts ni se instala
      ahora. Sin gestor de hooks de git (`hooksDeGit`), se escribe e instala al
@@ -296,6 +309,21 @@ se propone tras el commit del SHA. Si lo que corre el pre-commit da hallazgos
 en algún archivo de la lista, ese archivo va a la lista de pendientes, como en
 el 5 (E-36): el lint en rojo no obliga a volver al orden de arriba.
 
+**Si el repo no tiene commits** (lo ve el paso 1; si `detect.mjs` corre antes,
+`proyecto.git` es `sin-commits` y sale en `avisos`), es uno recién creado: todo
+está sin seguimiento, `git switch -c` no saca la rama corta de ninguna base (le
+cambia el nombre a la rama sin commits) y la recuperación del 5 necesita
+`HEAD`. Antes de escribir nada de la adopción, el primer commit va en la rama
+principal con lo que dejó el generador, tal cual (E-40): enseña lo que entra
+(`git status --porcelain --untracked-files=all`), comprueba que el `.gitignore`
+deja fuera `node_modules`, la salida del build y los `.env`, y haz el commit
+con confirmación. Desde ahí es un repo como cualquier otro: la rama corta sale
+de ese commit y los commits siguen el orden de arriba. La deuda que trae la
+plantilla se paga en sus propios commits (la de Vite para React ya da hallazgos
+con los dos presets), y sin formato pendiente no hay commit 5 ni
+`.git-blame-ignore-revs`. La configuración del linter que dejó el generador sí
+se reemplaza por el preset (paso 8).
+
 ## Reporte
 
 Las secciones de `AGENTS.md` (Cambios, Criterios de aceptación, Verificación,
@@ -305,7 +333,8 @@ comparación de la línea base con lo que pasaba antes de empezar.
 ## Qué no hacer
 
 - Reemplazar un `CLAUDE.md`, la configuración de un linter o un `settings.json`
-  que ya existen.
+  que ya existen. La del linter en un repo que empezó sin commits, sí: es la
+  del generador (E-40).
 - Aflojar al unir un preset una regla que el proyecto ya cumplía (E-30).
 - Pagar la deuda en el commit de la adopción, o integrar con algo en rojo que
   antes estaba en verde (E-25).

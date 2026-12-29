@@ -81,10 +81,10 @@ lleva a un proyecto los cita. El formato es el de
   sólo oxlint.
 - **Qué se decidió:** nada todavía.
 
-### 🟡 I-17 · Un cambio de preset no llega a un proyecto que ya lo copió
+### 🟡 I-17 · Un cambio de preset o de plantilla no llega a un proyecto que ya lo copió
 
-- **Dónde:** `skills/sync-rules/` y los presets (`stacks/<stack>/` y
-  `presets/`).
+- **Dónde:** `skills/sync-rules/`, los presets (`stacks/<stack>/` y
+  `presets/`) y las plantillas (`templates/`).
 - **Qué pasa y cómo se reproduce:** `sync-rules` sólo trae las rules; el
   preset que `adopt` copió (`.oxlintrc.json`, `stylelint.config.js`) se
   queda como estaba. Ni la línea de Stylelint de la 0.2.5 ni las 16 reglas de
@@ -92,7 +92,16 @@ lleva a un proyecto los cita. El formato es el de
   presets de la 0.2.4 no tiene ninguna de las dos. Hoy el único camino es
   volver a correr `adopt`, que compara su configuración con el preset y
   propone lo que falta (paso 8).
-- **Qué se decidió:** nada todavía.
+
+  Con las plantillas pasa lo mismo, y ahí `adopt` tampoco sirve: no toca un
+  `AGENTS.md` ni un registro que ya existe. En la 0.3.0, el primer proyecto que
+  la trajo quedó en verde, con sus rules al día, y con el `AGENTS.md` y el
+  `TESTING.md` de antes (E-47 y E-48): nada lo avisó, y hubo que cambiarlos a
+  mano.
+
+- **Qué se decidió:** nada todavía. Propuesta: que cada entrada del `CHANGELOG`
+  diga, en una lista «A mano», qué preset o plantilla cambió, y que
+  `sync-rules` enseñe las de las versiones que salta y pregunte por cada una.
 
 ### 🟡 I-20 · `verify` lleva el E2E aunque sólo pase en el CI
 

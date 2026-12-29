@@ -13,7 +13,7 @@ paths:
   2. el padre común más cercano, que lo pasa por props;
   3. la URL, para lo que se comparte o sobrevive a recargar (filtros, pestaña,
      página);
-  4. la caché de consultas, para lo que viene del servidor (`react-data.md`);
+  4. la caché de consultas, para lo que viene del servidor (`react-data.md`, si está);
   5. un contexto, para lo que cambia poco y usa media app (sesión, tema).
 
   No hay store global propio sin una decisión en el registro de decisiones.

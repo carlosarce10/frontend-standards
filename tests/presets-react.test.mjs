@@ -81,6 +81,8 @@ test('oxlint: lo correcto pasa sin un solo mensaje', needsDeps, () => {
     'src/ui/useOutsideClick.ts',
     'src/app/main.tsx',
     'src/api/orders.ts',
+    // De `api` y de `lib` sí importa.
+    'src/api/customers.ts',
     'src/lib/status.ts',
     'src/features/orders/ordersQuery.ts',
     'src/features/orders/OrdersPage.tsx',
@@ -158,7 +160,15 @@ test(
     assert.deepEqual(codesOf('src/lib/BadLib.ts'), [
       'eslint(no-restricted-imports)',
     ]);
+    // `lib` no usa React, ni con un import que en otra carpeta vale (E-46).
+    assert.deepEqual(codesOf('src/lib/BadReact.ts'), [
+      'eslint(no-restricted-imports)',
+    ]);
     assert.deepEqual(codesOf('src/api/BadApi.ts'), [
+      'eslint(no-restricted-imports)',
+    ]);
+    // `api` tampoco importa una funcionalidad, se llame como se llame (E-46).
+    assert.deepEqual(codesOf('src/api/BadFeature.ts'), [
       'eslint(no-restricted-imports)',
     ]);
   },
@@ -180,14 +190,18 @@ test('el preset: cada override de no-restricted-imports repite las rutas comunes
   );
   assert.ok(overrides.length > 0, 'ningún override limita imports');
   for (const { files, rules } of overrides) {
-    const own = rules['no-restricted-imports'][1].paths ?? [];
+    const { paths: own = [], patterns = [] } =
+      rules['no-restricted-imports'][1];
+    // Un patrón que veta el paquete entero cubre sus restricciones (`lib`).
+    const vetoed = (name) =>
+      patterns.some((p) => p.regex && new RegExp(p.regex).test(name));
     // La carpeta de UI es la única que importa React Aria.
     const expected = files.includes('src/ui/**')
       ? common.filter((p) => p.name !== 'react-aria-components')
       : common;
     for (const p of expected) {
       assert.ok(
-        own.some((o) => isDeepStrictEqual(o, p)),
+        vetoed(p.name) || own.some((o) => isDeepStrictEqual(o, p)),
         `${files.join(', ')}: falta ${p.name}`,
       );
     }

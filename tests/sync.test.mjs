@@ -132,6 +132,32 @@ test('las sobrantes se listan y sólo se borran si se pide', () => {
   assert.ok(fs.existsSync(rule('docs.md')));
 });
 
+// E-47: `forms.md` era de `ux`. Al sincronizar, un proyecto que ya la tenía ve
+// adónde se fue y, si declara el conjunto nuevo, se actualiza en su sitio.
+test('una rule que cambió de conjunto se dice, y con el nuevo se actualiza', () => {
+  const vieja = '---\n# conjunto: ux · base\npaths:\n  - "x"\n---\nAntes\n';
+  writeStandard(['ux']);
+  fs.mkdirSync(rules(), { recursive: true });
+  fs.writeFileSync(rule('forms.md'), vieja);
+
+  assert.deepEqual(plan({ proyecto, base }).sobrantes, [
+    { file: 'forms.md', conjunto: 'ux', ahora: 'forms' },
+  ]);
+  const cli = spawnSync(
+    process.execPath,
+    [SCRIPT, '--proyecto', proyecto, '--base', base],
+    { encoding: 'utf8' },
+  );
+  assert.match(cli.stdout, /forms\.md \(era de «ux» y ahora es de «forms»/);
+
+  writeStandard(['ux', 'forms']);
+  const result = plan({ proyecto, base });
+  assert.deepEqual(result.sobrantes, []);
+  assert.deepEqual(result.actualizadas, ['forms.md']);
+  apply(result);
+  assert.equal(conjuntoDe(fs.readFileSync(rule('forms.md'), 'utf8')), 'forms');
+});
+
 test('errores de configuración claros', () => {
   assert.throws(() => plan({ proyecto, base }), /no sigue el estándar/);
   writeStandard(['ux', 'angular']);

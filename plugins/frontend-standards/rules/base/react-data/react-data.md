@@ -1,9 +1,11 @@
 ---
-# conjunto: react · viene de frontend-standards (rules/base); se cambia allí, no aquí
+# conjunto: react-data · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
   - '**/api/**'
-  - '**/queries/**'
-  - '**/*.{tsx,jsx}'
+  - '**/{queries,services}/**'
+  - '**/*{Query,Queries}.{ts,tsx}'
+  - '**/use*.{ts,tsx}'
+  - '**/*{Page,View}*.{tsx,jsx}'
 ---
 
 # Datos del servidor (TanStack Query)

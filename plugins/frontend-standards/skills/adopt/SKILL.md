@@ -41,8 +41,9 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    antes).
 2. **Qué tiene el proyecto.** Corre
    `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs" --rama origin/<rama de integración>`
-   y sigue su salida en los pasos siguientes: el stack, los conjuntos, la
-   configuración de Stylelint, el paquete del stack (scripts, dependencias y
+   y sigue su salida en los pasos siguientes: el stack, los conjuntos (los de
+   formularios y de datos, sólo si el código los usa: `proyecto.usa`, con los
+   archivos en `proyecto.evidencia`), la configuración de Stylelint, el paquete del stack (scripts, dependencias y
    pre-commit, ya sin lo de las herramientas que el proyecto no tiene), los
    permisos y lo que el proyecto ya tiene (linters, gestor de hooks de git y
    los nombres reales de sus scripts). Si `avisos` no está vacío, dilo antes
@@ -92,11 +93,16 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
      rule manda si una propia y una base se contradicen. Tiene que quedar en
      200 líneas o menos.
    - Añade `CLAUDE.local.md` y `.claude/settings.local.json` al `.gitignore`.
-6. **`AGENTS.md`** desde la plantilla, si no existe.
+6. **`AGENTS.md`** desde la plantilla, si no existe. No es una copia tal cual:
+   un bloque `{{si <clave>}} … {{fin}}` se queda, sin sus marcas, sólo si esa
+   clave de `proyecto.usa` es `true`, y si no, se borra entero. Con `backend` en
+   `null`, `detect.mjs` no lo sabe: pregunta si los datos vienen de una API del
+   equipo (`true`), de una ajena o de archivos estáticos (`false`). Al terminar
+   no queda ninguna `{{`, y todo lo que nombra existe en el proyecto (E-47).
 7. **Registros.** Crea en `docs/` los que falten de la plantilla; los números
-   de `TECH-DEBT.md` los pone el paso 10, no antes. `TESTING.md` queda como
-   está en la plantilla: lo llena `/frontend-standards:test-strategy` (paso
-   12). Antes de crear `DECISIONS.md`, busca si el proyecto ya lleva sus
+   de `TECH-DEBT.md` los pone el paso 10, no antes. `TESTING.md` y
+   `TESTING-DIAGNOSIS.md` quedan como están en la plantilla: los llena
+   `/frontend-standards:test-strategy` (paso 12). Antes de crear `DECISIONS.md`, busca si el proyecto ya lleva sus
    decisiones en otro registro, como un ADR por decisión en su carpeta: lo que
    diga su `CLAUDE.md`, o `git ls-files` con `adr` o `decisi` en la ruta. Si
    lo lleva, se queda como está (E-44): no se crea `DECISIONS.md`, la entrada
@@ -261,7 +267,12 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
    - Lista las dependencias de `paquete.dependencias` que faltan e instálalas
      sólo con confirmación.
 9. **Rules base:** `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`.
-   Si informa choques de nombre, para y pregunta. Después compara cada rule
+   Si informa choques de nombre, para y pregunta. **Comprueba que llegaron
+   todas:** sin `--aplicar`, el mismo comando no da ni nuevas ni actualizadas.
+   Pon en `CLAUDE.md` la lista de las que hay y, si `detect.mjs` no dio `forms` o
+   los de datos, la frase de la plantilla que dice cuáles faltan y cuándo se
+   traen; si no falta ninguno, esa frase se quita. El reporte dice qué conjuntos
+   entraron, con sus rules, y cuáles no y por qué. Después compara cada rule
    propia con las de la base que cubren sus mismos archivos: donde se
    contradicen, manda la propia. Enseña cada diferencia y, con confirmación,
    anótala en el registro de decisiones con las dos rules nombradas. Una rule
@@ -293,8 +304,8 @@ Las plantillas están en `${CLAUDE_PLUGIN_ROOT}/templates/`; lo de cada stack
     entera, sin los dos pasos de Playwright si el proyecto no lo usa.
 12. **Lo que sigue.** Si faltan `PRODUCT.md` o `DESIGN.md`, propón
     `/frontend-standards:product` y después `/frontend-standards:skin`. Propón
-    `/frontend-standards:test-strategy` para el primer diagnóstico de
-    `docs/TESTING.md`: no lo corras aquí, porque mide la suite y la repite. Si el
+    `/frontend-standards:test-strategy` para llenar `docs/TESTING.md` y su
+    diagnóstico: no lo corras aquí, porque mide la suite y la repite. Si el
     proyecto ya tiene hooks propios de Claude que formatean, lintean o
     comprueban tipos, compara cada uno con el del plugin (E-28). En
     `comprobaciones` (`formato`, `lint`, `typecheck`) se apaga sólo lo que el

@@ -21,17 +21,17 @@ resuelve una tarea sin supervisión.
 - **Ni commit, ni push, ni ramas.** Deja todo en el working tree.
 - No borres ni sobrescribas archivos que no creaste en esta tarea.
 
-## 3. Formato y fin de línea (Windows)
-
-Con `core.autocrlf=true`, en git los archivos están en LF y en disco en CRLF, y
-`npm run format:check` marca cientos de archivos. No es deuda: el CI (Linux) lo
-confirma.
+## 3. Formato
 
 - Nunca corras `npm run format` ni `prettier --write .`. Formatea sólo lo que
   tocaste, `npx prettier --write <archivo>…`, y sólo si el archivo ya estaba
   formateado antes de tu cambio.
-- Si `npm run verify` falla en local sólo por el fin de línea, corre sus piezas
+{{si finDeLineaWindows}}
+- Con `core.autocrlf=true`, en git los archivos están en LF y en disco en CRLF,
+  y `npm run format:check` marca cientos de archivos. No es deuda: el CI (Linux)
+  lo confirma. Si `npm run verify` falla en local sólo por eso, corre sus piezas
   por separado y `npx prettier --check <tus archivos>`.
+{{fin}}
 
 ## 4. Antes de dar la tarea por resuelta
 
@@ -39,10 +39,16 @@ Lo que pide `CLAUDE.md` → «Antes de dar por terminado un cambio», y además:
 
 - Un bug arreglado lleva una prueba que **falla sin el arreglo**. Compruébalo
   de verdad (quita el arreglo, corre la prueba, vuelve a ponerlo) y dilo.
-- Un endpoint nuevo añade su respuesta vacía a la API simulada del E2E.
+{{si datos}}
+- Una petición nueva añade su respuesta, también la vacía, a la red simulada de
+  las pruebas.
+{{fin}}
+{{si backend}}
 - La lógica de datos (resolver nombres, filtrar, ordenar) va en el backend, no
   en el componente.
-- Un tipo que se usa en más de un sitio va en `types/`, no escrito en línea.
+{{fin}}
+- Un tipo que se usa en más de un sitio se declara una vez, donde diga la
+  estructura de `CLAUDE.md`, no escrito en línea.
 
 ## 5. El reporte final
 

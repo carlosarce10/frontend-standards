@@ -1,28 +1,33 @@
 ---
 name: test-strategy
-description: Llena docs/TESTING.md, la estrategia de pruebas del proyecto. Propone el contexto con lo que dice el repo, responde con evidencia las preguntas del diagnóstico que le tocan a la IA, convierte las de la persona en preguntas concretas y señala los tres hallazgos de más riesgo, sin tocar las decisiones. Úsala después de adoptar el estándar, cuando un bug llegue a producción, cuando cambie el stack o cuando pidan optimizar las pruebas o el pipeline.
+description: Llena docs/TESTING.md, la estrategia de pruebas del proyecto, y su diagnóstico, docs/TESTING-DIAGNOSIS.md. Propone el contexto con lo que dice el repo, responde con evidencia las preguntas del diagnóstico que le tocan a la IA, convierte las de la persona en preguntas concretas y señala los tres hallazgos de más riesgo, sin tocar las decisiones. Úsala después de adoptar el estándar, cuando un bug llegue a producción, cuando cambie el stack o cuando pidan optimizar las pruebas o el pipeline.
 ---
 
 # Estrategia de pruebas
 
-`docs/TESTING.md` dice cómo se prueba el proyecto: el contexto, un diagnóstico
-de 16 preguntas, las decisiones que aprueba una persona y las reglas de cada
-prueba. La plantilla está en `${CLAUDE_PLUGIN_ROOT}/templates/docs/TESTING.md`;
-esta skill sigue su Anexo A.
+`docs/TESTING.md` dice cómo se prueba el proyecto: el contexto, las decisiones
+que aprueba una persona y las reglas de cada prueba. De dónde salen esas
+decisiones está aparte, en `docs/TESTING-DIAGNOSIS.md`: 16 preguntas con su
+evidencia, en su fecha (E-48). Las plantillas son
+`${CLAUDE_PLUGIN_ROOT}/templates/docs/TESTING.md` y
+`${CLAUDE_PLUGIN_ROOT}/templates/docs/TESTING-DIAGNOSIS.md`; esta skill sigue el
+Anexo A de la segunda.
 
 ## Pasos
 
-1. **Lee lo que hay.** `docs/TESTING.md` entero; si no existe, créalo desde la
-   plantilla. Lee también lo que el proyecto ya dice de pruebas: otro documento
+1. **Lee lo que hay.** Los dos archivos enteros; el que no exista, créalo desde
+   su plantilla. Si `docs/TESTING.md` aún lleva el diagnóstico dentro (P1 a P16
+   en su sección 3), propón moverlo tal cual, con los anexos, y deja en la
+   sección 3 el párrafo de la plantilla. Lee también lo que el proyecto ya dice de pruebas: otro documento
    (un `PLAYWRIGHT.md`, una guía en `docs/`), la configuración de Vitest y de
    Playwright, el CI, los scripts de `package.json`, los hooks de git y
    `docs/TECH-DEBT.md`. Si otro documento ya cubre una parte, propón moverla;
    no la dupliques.
 2. **El contexto** (sección 2) lo llena una persona. Propón, con su evidencia,
    los campos que el repo responde: stack, lenguaje y tipos, CI, pruebas que
-   existen con su número y, si el CI guarda las corridas, el tiempo del
-   pipeline. Los demás van a la ronda de preguntas del paso 5.
-3. **El diagnóstico** (sección 3): responde las preguntas 🤖 y tu parte de las
+   existen (herramientas y capas, sin contarlas). Si el CI guarda las corridas,
+   el tiempo del pipeline va en la sección 6. Los demás van a la ronda de preguntas del paso 5.
+3. **El diagnóstico** (`docs/TESTING-DIAGNOSIS.md`): responde las preguntas 🤖 y tu parte de las
    🤝 con Respuesta, Evidencia y Certeza. La evidencia es una ruta, un comando
    con su salida o un ticket; sin evidencia, dilo y no lo deduzcas.
    - No cambies código ni pruebas. En P6, la mutación manual se revierte en el
@@ -43,7 +48,7 @@ esta skill sigue su Anexo A.
    (la forma de la suite, una capa, una etapa del pipeline, un umbral), propónlo
    citando la P que lo justifica, y aplícalo sólo con aprobación. Lo mismo para
    la herramienta de cada capa en 4.2: propón las que el proyecto ya usa.
-7. **El cierre:** actualiza la fecha de «Última revisión», lista los tres
+7. **El cierre:** actualiza «Última revisión» y «Medido el», lista los tres
    hallazgos de más riesgo con su certeza, y resume lo que quedó respondido y
    lo que espera a la persona. Lo encontrado y no arreglado va a
    `docs/ISSUES.md`.

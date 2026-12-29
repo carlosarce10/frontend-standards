@@ -10,6 +10,8 @@
 // - `overrides` por carpeta, según el mapa de `CLAUDE.md`. Cada funcionalidad
 //   lleva el suyo, que veta a las demás (`^@/(otra|y-otra)(/|$)`): las
 //   expresiones de oxlint no admiten lookahead.
+//   `api` veta todo `@/` salvo lo que puede importar: si los tipos del contrato no están en `types/`, su carpeta
+//   va en esa lista.
 // - El override de `no-default-export`: los archivos que una carga diferida
 //   necesita con export por defecto.
 //
@@ -129,7 +131,7 @@
       }
     },
     {
-      "files": ["src/ui/**", "src/lib/**"],
+      "files": ["src/ui/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -148,7 +150,29 @@
             "patterns": [
               {
                 "regex": "^@/",
-                "message": "ui y lib no importan nada del proyecto. Ver .claude/rules/react-structure.md."
+                "message": "ui no importa nada del proyecto. Ver .claude/rules/react-structure.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            // `lib` no usa React: se vetan el paquete entero y sus librerías, y
+            // con eso sobran las restricciones comunes, que son de esos nombres.
+            "patterns": [
+              {
+                "regex": "^@/",
+                "message": "lib no importa nada del proyecto. Ver .claude/rules/react-structure.md."
+              },
+              {
+                "regex": "^(react|react-dom|react-router|react-router-dom|react-aria-components|react-hook-form|@tanstack/react-[a-z-]+)(/|$)",
+                "message": "lib son funciones puras, sin React. Ver .claude/rules/react-structure.md."
               }
             ]
           }
@@ -178,8 +202,8 @@
             ],
             "patterns": [
               {
-                "regex": "^@/(app|ui)(/|$)",
-                "message": "api sólo importa lib (y los tipos del contrato). Ver .claude/rules/react-structure.md."
+                "group": ["@/**", "!@/api/**", "!@/lib/**", "!@/types/**"],
+                "message": "api sólo importa lib y los tipos del contrato. Ver .claude/rules/react-structure.md."
               }
             ]
           }

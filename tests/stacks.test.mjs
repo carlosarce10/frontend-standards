@@ -416,6 +416,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
       '.oxlintrc.json': '{}',
       'stylelint.config.mjs': '',
       'lefthook.yml': '',
+      'src/orders/OrderForm.tsx': 'export const F = () => <form />;',
     },
   );
   const r = detect({ proyecto });
@@ -423,6 +424,7 @@ test('detecta un proyecto React con oxlint, lefthook y scripts con otros nombres
   assert.deepEqual(r.conjuntos, [
     'common',
     'ux',
+    'forms',
     'bemit',
     'typescript',
     'react',
@@ -1053,17 +1055,111 @@ test('React sin React Hook Form ni React Aria no trae sus conjuntos', () => {
   assert.deepEqual(detect({ proyecto }).conjuntos, ['common', 'ux', 'react']);
 });
 
-test('React Hook Form en devDependencies también trae su conjunto', () => {
-  project({
+test('React Hook Form en devDependencies también trae su conjunto, si se usa', () => {
+  const manifest = {
     dependencies: { react: '^19.3.0' },
     devDependencies: { 'react-hook-form': '^7.93.0' },
-  });
+  };
+  project(manifest, { 'src/useOrder.ts': 'export const f = useForm({});' });
   assert.deepEqual(detect({ proyecto }).conjuntos, [
     'common',
     'ux',
+    'forms',
     'react',
     'react-forms',
   ]);
+});
+
+// E-47: las rules de formularios y de datos llegan a quien los tiene.
+const usaCon = (files, dependencies = {}) => {
+  proyecto = fs.mkdtempSync(path.join(TMP, 'uso-'));
+  project({ dependencies: { react: '^19.3.0', ...dependencies } }, files);
+  return detect({ proyecto });
+};
+
+test('una librería instalada y sin uso no trae sus rules, y se avisa', () => {
+  const r = usaCon(
+    { 'src/App.tsx': 'export const App = () => <p>Hola</p>;' },
+    { 'react-hook-form': '^7.93.0', '@tanstack/react-query': '^5.0.0' },
+  );
+  assert.deepEqual(r.conjuntos, ['common', 'ux', 'react']);
+  for (const lib of ['react-hook-form', '@tanstack/react-query']) {
+    assert.ok(
+      r.avisos.some((a) => a.startsWith(`${lib}: instalado`) && /E-47/.test(a)),
+      lib,
+    );
+  }
+});
+
+test('reconoce un formulario, y no lo que se le parece', () => {
+  for (const code of [
+    '<form onSubmit={send}>',
+    '<input type="search" />',
+    '<v-text-field v-model="name" />',
+    'const f = useForm<Values>({});',
+  ]) {
+    const r = usaCon({ 'src/A.tsx': code });
+    assert.equal(r.proyecto.usa.formularios, true, code);
+    assert.deepEqual(r.proyecto.evidencia.formularios, ['src/A.tsx']);
+    assert.ok(r.conjuntos.includes('forms'), code);
+  }
+  for (const [file, code] of [
+    ['src/Theme.tsx', '<input className="c-x" type="radio" />'],
+    ['src/types.ts', 'const [f] = useState<form>();'],
+    ['src/note.ts', '// valida un <input type="number">\n/* <form> */'],
+    ['src/A.test.tsx', 'render(<form />)'],
+    ['dist/a.js', '"<form>"'],
+  ]) {
+    assert.equal(
+      usaCon({ [file]: code }).proyecto.usa.formularios,
+      false,
+      `${file}: ${code}`,
+    );
+  }
+});
+
+test('reconoce si pide datos y si tiene backend; si no lo sabe, pregunta', () => {
+  const pide = { 'src/api.ts': "export const a = () => fetch('/a');" };
+  const pregunta = (r) =>
+    r.avisos.some((a) => /no veo un backend.*pregunta.*E-47/.test(a));
+
+  let r = usaCon({ 'src/a.ts': 'const x = query.refetch();' });
+  assert.equal(r.proyecto.usa.datos, false);
+  assert.equal(r.proyecto.usa.backend, false);
+  assert.ok(!r.conjuntos.includes('react-data'));
+  assert.ok(!pregunta(r));
+
+  r = usaCon(pide);
+  assert.equal(r.proyecto.usa.datos, true);
+  assert.equal(r.proyecto.usa.backend, null);
+  assert.ok(r.conjuntos.includes('react-data'));
+  assert.ok(pregunta(r));
+
+  r = usaCon({ ...pide, 'backend/pyproject.toml': '' });
+  assert.equal(r.proyecto.usa.backend, true);
+  assert.deepEqual(r.proyecto.evidencia.backend, ['backend/pyproject.toml']);
+  assert.ok(!pregunta(r));
+
+  assert.equal(usaCon(pide, { express: '^5' }).proyecto.usa.backend, true);
+  // Una carpeta `api` del front, sin manifiesto, no es un backend.
+  r = usaCon({ ...pide, 'api/client.ts': '' });
+  assert.equal(r.proyecto.usa.backend, null);
+});
+
+test('cada bloque {{si}} de AGENTS.md es una clave de usa, y adopt lo resuelve', () => {
+  const read = (...p) => fs.readFileSync(path.join(PLUGIN, ...p), 'utf8');
+  const template = read('templates', 'AGENTS.md');
+  const keys = [...template.matchAll(/\{\{si (\w+)\}\}/g)].map((m) => m[1]);
+  const { usa } = usaCon({}).proyecto;
+  assert.ok(keys.length > 0);
+  for (const key of keys) assert.ok(key in usa, key);
+  assert.equal(template.match(/\{\{fin\}\}/g).length, keys.length);
+
+  // Un front sin datos ni backend, en macOS o Linux: nada de eso queda.
+  const clean = template.replace(/\{\{si \w+\}\}[\s\S]*?\{\{fin\}\}\n/g, '');
+  assert.doesNotMatch(clean, /autocrlf|CRLF|backend|petición|`types\/`/);
+  const adopt = read('skills', 'adopt', 'SKILL.md').replace(/\s+/g, ' ');
+  assert.match(adopt, /un bloque `\{\{si <clave>\}\} … \{\{fin\}\}`/);
 });
 
 test('sin stack, o con dos, lo avisa y se queda en el núcleo', () => {

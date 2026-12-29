@@ -188,6 +188,16 @@ lleva a un proyecto los cita. El formato es el de
   de ADR (`cuadro`, `padre`).
 - **Qué se decidió:** nada todavía.
 
+### 🟡 I-26 · La detección de uso (E-47) no se ha visto en una sesión de `adopt`
+
+- **Dónde:** `skills/adopt/usage.mjs` y `skills/adopt/SKILL.md`, pasos 6 y 9.
+- **Qué pasa y cómo se reproduce:** `detect.mjs` se probó sobre cinco proyectos
+  reales y con casos de prueba, pero no se ha corrido `adopt` entera: falta ver
+  que resuelva los bloques `{{si}}` de `AGENTS.md`, que pregunte por el backend y
+  que `CLAUDE.md` diga qué conjuntos faltan. Un campo de una librería que no
+  está en la lista de `usage.mjs` no cuenta como formulario.
+- **Qué se decidió:** nada todavía.
+
 ## Resueltos
 
 - I-19 · El registro de decisiones estaba fijo en `docs/DECISIONS.md` — E-44:

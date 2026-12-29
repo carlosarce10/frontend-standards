@@ -129,13 +129,25 @@ export function plan({ proyecto, base }) {
     }
   }
 
+  // Dónde está hoy cada rule de la base, para reconocer la que cambió de
+  // conjunto.
+  const conjuntoActual = new Map(
+    disponibles.flatMap((c) =>
+      markdown(path.join(base, c)).map((file) => [file, c]),
+    ),
+  );
   for (const file of markdown(rulesDir)) {
     if (deLaBase.has(file)) continue;
     const suyo = conjuntoDe(fs.readFileSync(path.join(rulesDir, file), 'utf8'));
     // De un conjunto de la base, lo declare hoy el proyecto o no: la base ya no
     // se la da. Las del proyecto (`project` u otro) no son sobrantes.
     if (suyo && disponibles.includes(suyo)) {
-      result.sobrantes.push({ file, conjunto: suyo });
+      const ahora = conjuntoActual.get(file);
+      result.sobrantes.push({
+        file,
+        conjunto: suyo,
+        ...(ahora && ahora !== suyo ? { ahora } : {}),
+      });
     }
   }
   return result;
@@ -187,7 +199,11 @@ function report(result, applied) {
   );
   section(
     applied?.borradas.length ? 'Sobrantes, borradas' : 'Sobrantes, sin borrar',
-    result.sobrantes.map((s) => `${s.file} (${s.conjunto})`),
+    result.sobrantes.map((s) =>
+      s.ahora
+        ? `${s.file} (era de «${s.conjunto}» y ahora es de «${s.ahora}»: si el proyecto lo usa, añádelo a \`reglas\`)`
+        : `${s.file} (${s.conjunto})`,
+    ),
   );
   return lines.join('\n');
 }

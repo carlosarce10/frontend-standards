@@ -94,7 +94,9 @@ tree, enumera lo que cambió y pregunta (`.claude/settings.json` lo pide para
 
 Rules de `.claude/rules/` (conjuntos en `.claude/standard.json`): {{las que
 trajo `sync-rules`, por tema: diseño, código, pruebas y `docs`}} · propias del
-proyecto (`project`): {{`skin` y las que tenga}}.
+proyecto (`project`): {{`skin` y las que tenga}}. {{Sin rules todavía, porque el
+código no los tiene: formularios, datos del servidor. Antes de escribir el
+primero, corre `/frontend-standards:sync-rules` y añade su conjunto.}}
 
 **Si una rule propia contradice una de `frontend-standards`, manda la propia.**
 En pruebas, sobre las dos manda `docs/TESTING.md`.

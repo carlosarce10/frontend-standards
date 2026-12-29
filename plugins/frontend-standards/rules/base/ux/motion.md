@@ -1,8 +1,9 @@
 ---
 # conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/*.{vue,tsx,jsx,svelte}'
   - '**/*.{scss,css}'
+  - '**/*.{vue,svelte}'
+  - '**/*{Transition,Animation,Animated,Motion}*.{tsx,jsx}'
 ---
 
 # Movimiento

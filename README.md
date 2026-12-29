@@ -9,7 +9,7 @@ proyecto pone encima su contexto (`PRODUCT.md`) y su piel (`DESIGN.md`).
 
 | Pieza          | Qué es                                                                                                                                                                                                |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rules**      | 34 rules con `paths` en diez conjuntos: `common`, `ux`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-forms` y `react-aria`                                                  |
+| **Rules**      | 34 rules con `paths` en doce conjuntos: `common`, `ux`, `forms`, `bemit`, `typescript`, `playwright`, `vue`, `vuetify`, `react`, `react-data`, `react-forms` y `react-aria`                           |
 | **Skills**     | `adopt`, `sync-rules`, `product`, `skin`, `test-strategy`, `card-levels`, `review-screen` y `ship`                                                                                                    |
 | **Hooks**      | Prettier al archivo editado, si es nuevo o ya estaba formateado, y, antes de terminar cada respuesta, lint y typecheck de lo editado                                                                  |
 | **Stacks**     | `vue` y `react`: lo que depende del framework (conjuntos, linter, scripts y secciones de `CLAUDE.md`)                                                                                                 |
@@ -24,7 +24,7 @@ proyecto/
 ├── CLAUDE.local.md           # opcional y personal (git-ignored)
 ├── AGENTS.md                 # para Codex y similares: remite a CLAUDE.md y a las rules
 ├── PRODUCT.md, DESIGN.md     # contexto de uso y piel
-├── docs/                     # README, DECISIONS, TECH-DEBT, ISSUES, CHANGELOG y TESTING
+├── docs/                     # README, DECISIONS, TECH-DEBT, ISSUES, CHANGELOG, TESTING y su diagnóstico
 └── .claude/
     ├── settings.json         # permisos, atribución y el plugin
     ├── settings.local.json   # personal (git-ignored)
@@ -59,12 +59,13 @@ un proyecto sin Prettier, `prettier-style.mjs` saca su configuración del estilo
 que ya tiene el código (E-27), y en uno React que lintea con ESLint,
 `eslint-coverage.mjs` mide qué reglas suyas cubre el preset de oxlint (E-41).
 
-| Stack   | Se reconoce por | Conjuntos que añade                                                      | Linter             |
-| ------- | --------------- | ------------------------------------------------------------------------ | ------------------ |
-| `vue`   | `vue`           | `vue`, y `vuetify` si está                                               | ESLint, con preset |
-| `react` | `react`         | `react`, y `react-forms` y `react-aria` si el proyecto usa sus librerías | oxlint, con preset |
+| Stack   | Se reconoce por | Conjuntos que añade                                                                    | Linter             |
+| ------- | --------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| `vue`   | `vue`           | `vue`, y `vuetify` si está                                                             | ESLint, con preset |
+| `react` | `react`         | `react`; `react-data` si pide datos; `react-forms` y `react-aria` si usa sus librerías | oxlint, con preset |
 
-Todo proyecto lleva además `common` y `ux`; `bemit` si usa Sass, `typescript`
+Todo proyecto lleva además `common` y `ux`; `forms` si su código tiene
+formularios (E-47); `bemit` si usa Sass, `typescript`
 si usa TypeScript y `playwright` si tiene `@playwright/test`.
 
 ## Instalar
@@ -115,7 +116,7 @@ mismas opciones, apaga los del plugin con
    que salen de ahí.
 3. `/frontend-standards:skin`: colores por rol en los dos temas, tipografía, radios y
    contraste comprobado.
-4. `/frontend-standards:test-strategy`: el diagnóstico de `docs/TESTING.md`, con
+4. `/frontend-standards:test-strategy`: el diagnóstico de las pruebas, con
    evidencia, y las preguntas que sólo puede contestar una persona. Se repite
    cuando un bug llega a producción o cambia el stack.
 5. En el día a día, las rules se cargan solas al tocar archivos, `card-levels` y

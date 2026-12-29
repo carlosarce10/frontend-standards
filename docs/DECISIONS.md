@@ -1109,3 +1109,78 @@ install` instala para el usuario si no se le da `--scope`.
   que nombra sus familias sin tokens sigue en verde: el token es lo que pide un
   componente, no esa hoja. Nada impide aún poner clases en ella; E-45 quita el
   motivo, no el camino.
+
+## E-46 · `api` y `lib` prohíben por lo que admiten, no por una lista de vetos
+
+- **Fecha:** 2026-12-29
+- **Decisión:** en el preset de oxlint, `src/api/` veta todo `@/` salvo `api`,
+  `lib` y `types` (patrones negados en `group`), y `src/lib/` tiene su propio
+  override, que veta también React y sus librerías.
+- **Por qué:** la rule `react-structure` dice que lo compartido no importa
+  funcionalidades y que oxlint lo hace cumplir, pero el patrón de `api` sólo
+  vetaba `app` y `ui`: en un proyecto real, un import de `@/catalog` desde `api`
+  pasaba. Una lista de vetos hay que ampliarla con cada funcionalidad, y nadie
+  se entera si se olvida. «Sin React» en `lib` tampoco lo revisaba nada.
+- **Descartado:** pedir a `adopt` que añada cada funcionalidad al patrón de
+  `api`: es el mismo olvido. Llevar los patrones negados a las funcionalidades:
+  vetarían los imports `@/` dentro de la propia.
+- **Consecuencia:** si los tipos del contrato no están en `types/`, su carpeta
+  va en la lista de `api`. Un proyecto que copió el preset lo trae a mano
+  (I-17).
+
+## E-47 · Las rules de formularios y de datos llegan si el código los tiene
+
+- **Fecha:** 2026-12-29
+- **Decisión:** de Carlos. `forms.md` sale de `ux` y pasa al conjunto `forms`;
+  `react-data.md` sale de `react` y pasa a `react-data`. `usage.mjs` lee el
+  código (sin pruebas, comentarios ni lo generado) y dice si hay formularios y
+  si se piden datos; `react-forms` pide además su librería. Una librería
+  instalada y sin uso no cuenta, y se avisa. El backend es `true` si está en el
+  repo, `false` si no se piden datos y `null` si se piden y no se ve de dónde:
+  entonces `adopt` pregunta. `AGENTS.md` lleva bloques `{{si <clave>}}` que
+  `adopt` deja o quita con esas claves. `sync-rules` dice adónde fue una rule
+  que cambió de conjunto.
+- **Por qué:** en el primer proyecto React sin backend ni formularios,
+  `AGENTS.md` llegó tal cual, con reglas de Windows, de un backend y de una
+  carpeta `types/` que no existían, y las rules de formularios cargaban en cada
+  componente. La dependencia no basta: ahí React Hook Form estaba instalado y
+  sin uso. Cambia lo descartado en E-23: `react-data` depende de que se pidan
+  datos, no de TanStack Query, así que el cliente HTTP sigue cubierto.
+- **Descartado:** decidir solo si hay backend: un `fetch` a un JSON estático y
+  otro a la API del equipo son iguales en el código. Un conjunto `backend`:
+  ninguna rule es sólo de eso. Sacar `services.md` de `vue`: sólo carga en las
+  carpetas de servicios y consultas, que sin datos no existen.
+- **Consecuencia:** el conjunto falta justo cuando se escribe el primer
+  formulario. Por eso el `CLAUDE.md` dice cuáles faltan y manda correr
+  `sync-rules` antes. En un proyecto ya adoptado, `forms.md` y `react-data.md`
+  salen como sobrantes hasta que declara sus conjuntos.
+
+## E-48 · El diagnóstico de las pruebas, aparte de la estrategia
+
+- **Fecha:** 2026-12-29
+- **Decisión:** las 16 preguntas y los anexos pasan, sin reescribirlos, a
+  `docs/TESTING-DIAGNOSIS.md`, con la fecha en que se midió. `TESTING.md` se
+  queda con el contexto, las decisiones, las reglas y las métricas, con los
+  mismos números de sección, y ya no cuenta las pruebas. `test-strategy` llena
+  los dos y propone partir un `TESTING.md` que lleve los dos juntos.
+- **Por qué:** un agente lo lee entero antes de cada prueba, y más de la mitad
+  era el cuestionario. Sus números envejecen: en un proyecto decía 57 pruebas en
+  un sitio y 6 archivos en otro, con 58 en 11. Cambia parte de E-37.
+- **Descartado:** borrar el diagnóstico al aprobar las decisiones: son su porqué.
+  Renumerar las secciones: hay proyectos que ya las citan.
+
+## E-49 · Una rule de pantalla, tarjeta o formulario no carga en todo componente
+
+- **Fecha:** 2026-12-29
+- **Decisión:** `pages`, `cards`, `forms` y `react-data` cargan por el nombre del
+  archivo (`*Page`, `*Card`, `*Form`…) o su carpeta (`pages/`, `views/`), y
+  `motion`, en estilos y en componentes que los llevan dentro. Lo que vale para
+  cualquier componente (`access`, `buttons`, `color`, `kit`, `states`, `type`,
+  `voice`) sigue en todos.
+- **Por qué:** editar una tarjeta cargaba 20 rules y unos 37 000 caracteres,
+  con las de formularios y páginas incluidas. Lo que no viene al caso gasta
+  contexto y tapa lo que sí.
+- **Descartado:** acotar también las demás: un botón o un color pueden estar en
+  cualquier componente, y una rule que no carga no avisa.
+- **Consecuencia:** un formulario en un componente cuyo nombre no lo dice
+  (`Checkout.tsx`) no carga `forms.md`. El nombre del archivo pesa más.

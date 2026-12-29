@@ -7,7 +7,8 @@
 // los de lint, si lintean con otro linter que el del stack, cómo se integra en
 // su rama y si los SHA de .git-blame-ignore-revs están en ella). Un script o un
 // permiso de una herramienta sólo sale si el proyecto la tiene o la instala la
-// adopción. `adopt` sigue esta salida en vez de suponerla. No escribe nada.
+// adopción. Las rules de formularios y de datos, sólo si el código los usa
+// (usage.mjs). `adopt` sigue esta salida en vez de suponerla. No escribe nada.
 //
 //   node detect.mjs                     el directorio actual
 //   node detect.mjs --proyecto <dir>
@@ -21,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { usage } from './usage.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const PLUGIN = path.resolve(HERE, '../..');
@@ -381,13 +383,18 @@ export function detect({
   }
   const stack = candidatos.length === 1 ? candidatos[0] : null;
 
+  const { usa, evidencia, avisos: deUso } = usage(proyecto, deps);
+  avisos.push(...deUso);
+
   const conjuntos = ['common', 'ux'];
+  if (usa.formularios) conjuntos.push('forms');
   // BEMIT pide parciales y mixins: sólo con Sass.
   if (deps.has('sass') || deps.has('sass-embedded')) conjuntos.push('bemit');
   if (deps.has('typescript')) conjuntos.push('typescript');
   if (deps.has('@playwright/test')) conjuntos.push('playwright');
-  for (const { conjunto, si } of stack?.conjuntos ?? []) {
-    if (!si || deps.has(si)) conjuntos.push(conjunto);
+  // `si`, una dependencia; `usa`, algo que tiene que estar en el código.
+  for (const { conjunto, si, usa: que } of stack?.conjuntos ?? []) {
+    if ((!si || deps.has(si)) && (!que || usa[que])) conjuntos.push(conjunto);
   }
 
   const files = fs.readdirSync(proyecto);
@@ -527,6 +534,8 @@ export function detect({
     permisos,
     proyecto: {
       git,
+      usa,
+      evidencia,
       lint,
       hooksDeGit,
       preCommitFormatea: preCommit.formatea,

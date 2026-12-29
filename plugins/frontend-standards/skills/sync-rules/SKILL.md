@@ -35,13 +35,18 @@ project`) no se tocan.
      hace (un componente, un token, un script), para: adoptarla pide antes ese
      cambio de código.
    - **Sobrantes:** rules de un conjunto de la base que la base ya no le da al
-     proyecto. No se borran solas: pregunta.
+     proyecto. No se borran solas: pregunta. Si el informe dice que una **cambió
+     de conjunto**, no es que sobre: si `detect.mjs` da el nuevo, propón añadirlo
+     a `reglas` antes de aplicar, y la rule se actualiza en su sitio. Sólo si el
+     proyecto no lo usa se propone borrarla.
    - **Contradicciones:** si una rule nueva o actualizada contradice una propia
      del proyecto, manda la propia. Propón su entrada en el registro de
      decisiones, con las dos rules nombradas.
    - **Conjuntos nuevos:** corre `node "${CLAUDE_PLUGIN_ROOT}/skills/adopt/detect.mjs"`.
      Si da un conjunto que `reglas` no declara (el proyecto empezó a usar React
-     Hook Form o Sass, por ejemplo), propón añadirlo. Si es `bemit`, propón
+     Hook Form o Sass, o ya tiene formularios o pide datos), propón añadirlo, y
+     quita de `CLAUDE.md` que falta. Si la persona va a escribir el primer
+     formulario o la primera petición, añádelo aunque `detect.mjs` no lo dé. Si es `bemit`, propón
      también encender `CONFIG.bemit` en la configuración de Stylelint.
 5. Si todo está bien, aplica:
    `node "${CLAUDE_PLUGIN_ROOT}/skills/sync-rules/sync.mjs" --aplicar`

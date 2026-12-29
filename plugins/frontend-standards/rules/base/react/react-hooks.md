@@ -16,7 +16,7 @@ paths:
   - lo que se calcula de props o de estado se calcula al renderizar;
   - lo que provoca una acción de la persona (enviar, navegar, avisar) va en
     su manejador de evento;
-  - los datos del servidor vienen de la caché de consultas (`react-data.md`);
+  - los datos del servidor vienen de la caché de consultas (`react-data.md`, si está);
   - una fuente externa con suscripción se lee con `useSyncExternalStore`.
 
   oxlint rechaza el `setState` directo dentro de un efecto y el estado

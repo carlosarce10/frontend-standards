@@ -1,7 +1,9 @@
 ---
 # conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/*.{vue,tsx,jsx,svelte}'
+  - '**/*{Page,View,Screen,Layout,Shell,Header,Toolbar,Panel,Drawer,Detail,Dialog,Table}*.{vue,tsx,jsx,svelte}'
+  - '**/*-{page,view,screen,layout,shell,header,toolbar,panel,drawer,detail,dialog,table}.{vue,tsx,jsx,svelte}'
+  - '**/{pages,views,layouts}/**/*.{vue,tsx,jsx,svelte}'
 ---
 
 # Páginas

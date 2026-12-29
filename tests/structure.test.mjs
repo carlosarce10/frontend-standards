@@ -122,6 +122,79 @@ test('las rules de pruebas unitarias no cargan en un E2E ni en otras pruebas', (
   }
 });
 
+// E-49: lo que es de una pantalla, de una tarjeta o de un formulario no carga
+// en cada componente; en lo suyo, sí, con la forma de carpetas de cada stack.
+test('las rules de ux acotadas cargan en lo suyo y no en cualquier componente', () => {
+  const cases = [
+    {
+      rule: ['forms', 'forms.md'],
+      loads: [
+        'src/orders/OrderForm.tsx',
+        'src/orders/OrdersPage.tsx',
+        'src/ui/SearchField.tsx',
+        'src/modules/orders/pages/Orders.vue',
+        'src/lib/login-form.svelte',
+      ],
+      skips: ['src/ui/ProductCard.tsx', 'src/ui/SocialIcon.tsx'],
+    },
+    {
+      rule: ['ux', 'pages.md'],
+      loads: [
+        'src/orders/OrdersPage.tsx',
+        'src/app/AppShell.tsx',
+        'src/modules/orders/pages/Orders.vue',
+        'src/layouts/Main.vue',
+        'src/shared/components/OrdersTable.vue',
+      ],
+      skips: ['src/ui/ProductCard.tsx', 'src/ui/SocialIcon.tsx'],
+    },
+    {
+      rule: ['ux', 'cards.md'],
+      loads: [
+        'src/ui/ProductCard.tsx',
+        'src/orders/OrdersPage.tsx',
+        'src/modules/orders/components/OrderCard.vue',
+      ],
+      skips: ['src/ui/SocialIcon.tsx', 'src/orders/OrderForm.tsx'],
+    },
+    {
+      rule: ['ux', 'motion.md'],
+      loads: [
+        'src/styles/components/_button.scss',
+        'src/shared/components/Menu.vue',
+        'src/ui/FadeTransition.tsx',
+      ],
+      skips: ['src/ui/ProductCard.tsx'],
+    },
+    {
+      rule: ['react-data', 'react-data.md'],
+      loads: [
+        'src/api/orders.ts',
+        'src/features/orders/ordersQuery.ts',
+        'src/features/orders/useOrders.ts',
+        'src/orders/OrdersPage.tsx',
+      ],
+      skips: ['src/ui/ProductCard.tsx', 'src/lib/dates.ts'],
+    },
+    // Lo que vale para cualquier componente sigue cargando en todos.
+    ...['access', 'buttons', 'color', 'kit', 'states', 'type', 'voice'].map(
+      (name) => ({
+        rule: ['ux', `${name}.md`],
+        loads: ['src/ui/SocialIcon.tsx', 'src/shared/components/Menu.vue'],
+        skips: ['src/lib/dates.ts'],
+      }),
+    ),
+  ];
+  for (const { rule, loads: yes, skips } of cases) {
+    for (const rel of yes) {
+      assert.ok(loads(...rule, rel), `${rule[1]} no carga en ${rel}`);
+    }
+    for (const rel of skips) {
+      assert.ok(!loads(...rule, rel), `${rule[1]} carga en ${rel}`);
+    }
+  }
+});
+
 const adoptSkill = () => read(PLUGIN, 'skills', 'adopt', 'SKILL.md');
 // Una frase de una skill puede cortarse en varias líneas.
 const oneLine = (text) => text.replace(/\s+/g, ' ');
@@ -266,10 +339,10 @@ test('las rules del núcleo no nombran nada de un stack', () => {
 
 test('la plantilla de TESTING.md no nombra un stack fuera de sus huecos', () => {
   // Lo de un stack va entre {{…}}: lo llena test-strategy con lo del repo.
-  const body = read(PLUGIN, 'templates', 'docs', 'TESTING.md').replace(
-    /\{\{[\s\S]*?\}\}/g,
-    '',
-  );
+  const body = ['TESTING.md', 'TESTING-DIAGNOSIS.md']
+    .map((file) => read(PLUGIN, 'templates', 'docs', file))
+    .join('\n')
+    .replace(/\{\{[\s\S]*?\}\}/g, '');
   const found = stackWords()
     .filter(({ re }) => re.test(body))
     .map(({ word, stack }) => `«${word}» (${stack})`);
@@ -320,10 +393,22 @@ test('el registro de decisiones lo nombra el CLAUDE.md del proyecto (E-44)', () 
 
 test('TESTING.md y las skills que lo llenan nombran la misma ruta', () => {
   const ruta = 'docs/TESTING.md';
+  const diagnosis = read(PLUGIN, 'templates', 'docs', 'TESTING-DIAGNOSIS.md');
   assert.match(
-    read(PLUGIN, 'templates', 'docs', 'TESTING.md'),
-    /Lee docs\/TESTING\.md completo/,
+    diagnosis,
+    /Lee docs\/TESTING\.md y docs\/TESTING-DIAGNOSIS\.md completos/,
   );
+  // E-48: las 16 preguntas, sólo en el diagnóstico; las decisiones y las
+  // reglas, sólo en la estrategia.
+  const strategy = read(PLUGIN, 'templates', 'docs', 'TESTING.md');
+  const questions = /^#### P\d+ ·/gm;
+  assert.equal(diagnosis.match(questions).length, 16);
+  assert.equal(strategy.match(questions), null);
+  assert.ok(strategy.includes('docs/TESTING-DIAGNOSIS.md'));
+  for (const section of [/^## 4\. Decisiones/m, /^## 5\. Reglas/m]) {
+    assert.match(strategy, section);
+    assert.doesNotMatch(diagnosis, section);
+  }
   for (const skill of ['adopt', 'test-strategy']) {
     const text = read(PLUGIN, 'skills', skill, 'SKILL.md');
     assert.ok(text.includes(ruta), `${skill} no nombra ${ruta}`);

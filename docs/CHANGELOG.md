@@ -2,6 +2,22 @@
 
 Una entrada por versión del plugin, la más reciente arriba.
 
+## 2026-12-29 · 0.3.0 · Las rules que el proyecto necesita, y no las demás
+
+- Las rules de formularios (`forms`) y de datos en React (`react-data`) son
+  conjuntos aparte: `detect.mjs` lee el código y los da sólo si se usan. Del
+  backend dice si está, si no o si hay que preguntar (E-47).
+- `AGENTS.md` se adapta al proyecto: lo de Windows, el backend y la red simulada
+  va sólo si aplica.
+- `pages`, `cards`, `forms`, `react-data` y `motion` ya no cargan en cualquier
+  componente (E-49).
+- En React, oxlint rechaza que `api` importe una funcionalidad y que `lib` use
+  React (E-46). Un proyecto que ya copió el preset lo trae a mano.
+- El diagnóstico de las pruebas pasa a `docs/TESTING-DIAGNOSIS.md` (E-48).
+- `adopt` comprueba que llegaron todas las rules de los conjuntos y lo dice en
+  el reporte. **Al sincronizar**, `forms.md` y `react-data.md` salen como
+  sobrantes: añade `forms` y `react-data` a `reglas` si el proyecto los usa.
+
 ## 2026-12-22 · 0.2.10 · Las familias de letra, por su token
 
 - Un componente que no hereda su familia la toma en sus propios estilos, por

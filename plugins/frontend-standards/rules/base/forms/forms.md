@@ -1,7 +1,9 @@
 ---
-# conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí
+# conjunto: forms · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/*.{vue,tsx,jsx,svelte}'
+  - '**/*{Form,Field,Input,Filter,Search,Login,Editor,Step,Dialog,Modal,Page,View}*.{vue,tsx,jsx,svelte}'
+  - '**/*-{form,field,input,filter,search,login,editor,step,dialog,modal,page,view}.{vue,tsx,jsx,svelte}'
+  - '**/{forms,pages,views}/**/*.{vue,tsx,jsx,svelte}'
 ---
 
 # Formularios
@@ -9,7 +11,7 @@ paths:
 - Cada campo lleva su etiqueta visible. El `placeholder` sólo da un ejemplo,
   nunca sustituye a la etiqueta.
 - Cada campo se valida con las reglas compartidas del proyecto antes de enviar,
-  y el backend vuelve a validar. El error sale junto al campo y dice cómo
+  y el backend, si lo hay, vuelve a validar. El error sale junto al campo y dice cómo
   corregirlo.
 - Enter envía el formulario; el botón principal es `type="submit"`.
 - Una pista que hay que leer siempre va visible bajo el campo, y un contador de

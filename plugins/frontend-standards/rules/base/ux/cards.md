@@ -1,7 +1,9 @@
 ---
 # conjunto: ux · viene de frontend-standards (rules/base); se cambia allí, no aquí
 paths:
-  - '**/*.{vue,tsx,jsx,svelte}'
+  - '**/*{Card,Tile,Grid,List,Skeleton,Page,View}*.{vue,tsx,jsx,svelte}'
+  - '**/*-{card,tile,grid,list,skeleton,page,view}.{vue,tsx,jsx,svelte}'
+  - '**/{cards,pages,views}/**/*.{vue,tsx,jsx,svelte}'
 ---
 
 # Tarjetas
